@@ -113,7 +113,7 @@ h2{font-weight:500;font-size:1.02rem;line-height:1.5;margin:0}
 .section-list{margin-top:4px}
 
 .row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
-.list>.row:last-child,.al:last-child,#inc>.row:last-child,.solo #salaryBox .row{border-bottom:0}
+.list>.row:last-child,.al:last-child,#inc>.row:last-child,.solo #salaryBox .row:last-child{border-bottom:0}
 .main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:66px;padding:8px 10px;border-radius:16px;text-align:start;transition:background .15s}
 .main:active{background:var(--field)}
 .ic{width:40px;height:40px;border-radius:13px;flex:none;display:grid;place-items:center;color:var(--tc,var(--t0));background:color-mix(in srgb,var(--tc,var(--t0)) 14%,transparent)}
@@ -238,6 +238,18 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
 h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
 .lr{display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 2px;border-bottom:1px solid var(--line)}
 .lr:last-child{border-bottom:0}
+.lm{border-bottom:1px solid var(--line)}
+.lm:last-child{border-bottom:0}
+.lm summary{list-style:none;cursor:pointer;border-radius:12px}
+.lm summary::-webkit-details-marker{display:none}
+.lm .lr{border-bottom:0}
+.lm .chev{margin-inline-end:0;transition:rotate .2s}
+.lm[open] .chev{rotate:-90deg}
+.ld{background:var(--field);border-radius:14px;padding:8px 14px;margin:0 0 12px}
+.ll{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;line-height:2;color:var(--muted)}
+.ll .n{direction:rtl;white-space:nowrap}
+.ll.s{color:var(--ink);font-weight:500;border-top:1px solid var(--line)}
+.ll.s+.ll.s{border-top:0}
 .cancel{height:54px;padding:0 22px;border-radius:18px;background:var(--field);font-weight:500}
 
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -314,7 +326,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
 <dialog id="nm" aria-labelledby="nmT">
   <div class="grab"></div>
   <div class="sh"><h3 id="nmT">بدء شهر جديد</h3><button class="close" type="button" data-close aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
-  <p class="note">يُحفظ هذا الشهر في سجل السداد، وتُمسح العلامات، وتبقى البنود ومبالغها.</p>
+  <p class="note">يُحفظ هذا الشهر في سجل السداد، ويُرحَّل المتبقي إلى الشهر الجديد، وتُمسح العلامات.</p>
   <div class="acts"><button class="cancel" type="button" data-close>إلغاء</button><button class="pri" type="button" id="nmGo">بدء</button></div>
 </dialog>
 
@@ -358,18 +370,38 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     home:"M4 11l8-6.5 8 6.5M6 9.8V19h12V9.8M10 19v-5h4v5",
     bolt:"M13 3L5 13.5h6L10 21l8-10.5h-6z",
     drop:"M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0c0-4.3 6-10.5 6-10.5z",
+    flame:"M12 3c.5 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 .8-3.4 2-4.5.2 1.8 1 2.8 2 3 .3-3-.8-5.5 1-9z",
     phone:"M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2",
+    wifi:"M4 10a12 12 0 0 1 16 0M7 13.5a7.5 7.5 0 0 1 10 0M10 17a3 3 0 0 1 4 0M12 20h.01",
     cart:"M3 4h2.2l2.3 10.5h9.8L19.5 7H6.4M9 19.5h.01M16.5 19.5h.01",
     fuel:"M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M7.5 8h4v3h-4zM14 12h2a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-2.5-2.5",
     bank:"M4 9.5L12 4l8 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3.5 20h17",
-    cup:"M6 8h12l-1.2 12H7.2zM5 8h14M9.5 8l1-4h3.5",
+    bottle:"M10 3h4v3l2 3v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3zM8 13h8",
+    food:"M7 3v18M5 3v5a2 2 0 0 0 4 0V3M16 21V3c-2.2 1.5-3 4.5-3 8h3",
+    coffee:"M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h1.5a2 2 0 0 1 0 4H16M8 4.5V6M12 4.5V6",
+    school:"M3 9l9-4 9 4-9 4zM7 11v4c0 1.5 2.5 2.5 5 2.5s5-1 5-2.5v-4M21 9v5",
+    health:"M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 8.5v7M8.5 12h7",
+    shield:"M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z",
+    heart:"M12 20s-7-4.3-7-9.5A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.5C19 15.7 12 20 12 20z",
+    person:"M12 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20a7 7 0 0 1 14 0",
+    gift:"M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9c-1.5-4-6-3-4.5 0M12 9c1.5-4 6-3 4.5 0",
+    play:"M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM10 9l5 3-5 3z",
+    safe:"M4 5h16v13H4zM7 18v2M17 18v2M12 9a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 9V7.5",
     wallet:"M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16.5 13.5h.01",
-    coin:"M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM12 9v6M10 10.8h4",
+    note:"M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6.5 10.5v3M17.5 10.5v3",
+    carry:"M20 12H7M11 7l-5 5 5 5M3.5 6v12",
     work:"M4 8h16v11H4zM9 8V5.5h6V8M4 13h16",
     bill:"M6 3.5h12V21l-3-1.8-3 1.8-3-1.8L6 21zM9 8.5h6M9 12.5h6"
   };
-  var MATCH=[["car",/سيار|مركب/],["cart",/مقاضي|بقال|تموين|سوبر|تسوق|مشتريات/],["fuel",/بنزين|وقود|ديزل/],["home",/إيجار|ايجار|سكن|بيت|منزل|شقة|عقار/],["bolt",/كهرب/],
-    ["cup",/موية|مويه|نسلي|قهوة|مطعم|أكل|اكل/],["drop",/ماء|مياه/],["phone",/جوال|إنترنت|انترنت|نت|اتصال|هاتف|باقة/],
+  /* أول تطابق يفوز: الأخص قبل الأعم */
+  var MATCH=[["car",/سيار|مركب/],["cart",/مقاضي|بقال|تموين|سوبر|تسوق|مشتريات|خضار/],["fuel",/بنزين|وقود|ديزل/],
+    ["health",/صح[ةي]|علاج|دواء|أدوية|مستشف|طبي|صيدل|عياد/],["shield",/تأمين|تامين/],
+    ["school",/مدرس|مدارس|رسوم|جامع|دراس|تعليم|حضان|روضة/],
+    ["home",/إيجار|ايجار|سكن|بيت|منزل|شقة|عقار/],["bolt",/كهرب/],["flame",/غاز/],
+    ["bottle",/موية|مويه|نسلي|مشروب|عصير/],["coffee",/قهوة|كوفي|شاي/],["food",/مطعم|مطاعم|أكل|اكل|غداء|عشاء|فطور|وجب/],
+    ["drop",/ماء|مياه/],["phone",/جوال|اتصال|هاتف|باقة|فاتورة stc|موبايل/],["wifi",/إنترنت|انترنت|واي فاي|ألياف|الياف/],
+    ["play",/اشتراك|نتفلكس|شاهد|يوتيوب|سبوتيفاي/],["person",/سائق|عامل|خادم|مربي/],["gift",/هدي|عيدي|مناسب/],
+    ["heart",/صدق|زكاة|زكاه|تبرع|كفال|والد|أهل|اهل/],["safe",/ادخار|إدخار|توفير|جمعي|استثمار/],
     ["bank",/قرض|بنك|تمويل|بطاق|فيزا|ائتمان|دعم|حساب المواطن|ضمان|حافز|تقاعد|معاش/],
     ["work",/عمل حر|مستقل|فريلانس|مشروع|عمولة|استشار|تدريس|دورة/]];
   function icon(name,fallback,fixed){
@@ -379,7 +411,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   }
   var WORD={inc:["إضافة دخل","تعديل الدخل"],inst:["إضافة قسط","تعديل القسط"],obl:["إضافة التزام","تعديل الالتزام"],split:["إضافة مخصص","تعديل المخصص"]};
   var STATUS={inc:["مستلَم","غير مستلَم"],inst:["مسدَّد","متبقي"],obl:["مسدَّد","متبقي"]};
-  var FALLBACK={inc:"coin",inst:"bank",obl:"bill"};
+  var FALLBACK={inc:"note",inst:"bank",obl:"bill"};
   var EMPTY={inst:"لا أقساط مسجّلة",obl:"لا التزامات مسجّلة",split:"لا مخصصات مسجّلة"};
 
   /*PURE-START: الحساب كله هنا، بالهللات كأعداد صحيحة، ولا يُخصم شيء إلا بعلامة */
@@ -411,15 +443,16 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       x.u=(Array.isArray(x.u)?x.u:[]).slice(0,x.k).map(function(b){return !!b});
       x.c=Math.max(0,Math.round(+x.c||0));
     });
+    s.carry=Math.round(+s.carry||0);   /* المرحَّل من الشهر السابق بالهللات، وقد يكون سالباً */
     return s;
   }
   function totals(s){
-    var t={salary:H(s.salary),incAll:0,incGot:0,nPaid:0,nAll:0};
+    var t={salary:H(s.salary),carry:Math.round(+s.carry||0),incAll:0,incGot:0,nPaid:0,nAll:0};
     s.inc.forEach(function(x){var a=H(x.a);t.incAll+=a;if(x.p)t.incGot+=a});
     function list(l){var r={plan:0,paid:0};l.forEach(function(x){var a=H(x.a);r.plan+=a;t.nAll++;if(x.p){r.paid+=a;t.nPaid++}});return r}
     function allocs(l){var r={plan:0,paid:0};l.forEach(function(x){var p=parts(x);r.plan+=Math.max(p.total,p.spent);r.paid+=p.spent});return r}
     t.inst=list(s.inst);t.obl=list(s.obl);t.split=allocs(s.split);t.pocket=allocs([s.pk]);
-    t.income=t.salary+t.incGot;t.incomePlan=t.salary+t.incAll;
+    t.income=t.carry+t.salary+t.incGot;t.incomePlan=t.carry+t.salary+t.incAll;
     t.paid=t.inst.paid+t.obl.paid+t.split.paid+t.pocket.paid;
     t.plan=t.inst.plan+t.obl.plan+t.split.plan+t.pocket.plan;
     t.balance=t.income-t.paid;          /* الرصيد المتبقي */
@@ -440,12 +473,14 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     s.obl.forEach(function(x){var a=H(x.a);add("obl",x.n,a,x.p?a:0)});
     s.split.forEach(function(x){var q=parts(x);add("split",x.n,Math.max(q.total,q.spent),q.spent)});
     var k=parts(s.pk);add("pk","المصروف الشخصي",Math.max(k.total,k.spent),k.spent);
-    return {f:s.start||to,t:to,inc:t.income,paid:t.paid,bal:t.balance,items:items};
+    return {f:s.start||to,t:to,cin:t.carry,inc:t.income-t.carry,paid:t.paid,bal:t.balance,items:items};
   }
   function closeMonth(s,today){
-    s.hist.push(monthRecord(s,today));
+    var rec=monthRecord(s,today);
+    s.hist.push(rec);
     if(s.hist.length>120)s.hist=s.hist.slice(-120);
     clearMonth(s);s.start=today;
+    s.carry=rec.bal;   /* المتبقي يُرحَّل إلى الشهر الجديد، والعجز كذلك */
     return s;
   }
   function summary(s,today){
@@ -606,7 +641,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   }
   function renderPocket(){
     var box=$("pocketBox");box.innerHTML="";box.style.setProperty("--tc","var(--t3)");
-    box.appendChild(allocView(state.pk,"المصروف الشخصي","coin",true,editPocket,renderPocket,"pocketBox",0));
+    box.appendChild(allocView(state.pk,"المصروف الشخصي","note",true,editPocket,renderPocket,"pocketBox",0));
   }
   function renderSalary(){
     var box=$("salaryBox");box.innerHTML="";box.style.setProperty("--tc","var(--t0)");
@@ -615,6 +650,14 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       openSheet({title:"الراتب الشهري",amount:state.salary,onSave:function(v){state.salary=v.a;renderSalary();calc()}});
     };
     row.appendChild(m);row.insertAdjacentHTML("beforeend",CHEV);box.appendChild(row);
+    if(state.carry){
+      var neg=state.carry<0,r2=el("div","row"),m2=mainBtn(neg?"عجز مرحَّل":"رصيد مرحَّل","من الشهر السابق",state.carry,"carry",true);
+      m2.onclick=function(){
+        openSheet({title:neg?"عجز مرحَّل":"رصيد مرحَّل",amount:Math.abs(state.carry)/100,
+          onSave:function(v){state.carry=(neg?-1:1)*H(v.a);renderSalary();calc()}});
+      };
+      r2.appendChild(m2);r2.insertAdjacentHTML("beforeend",CHEV);box.appendChild(r2);
+    }
   }
   function draw(name){name==="split"?renderSplit():renderList(name)}
   function drawAll(){renderSalary();draw("inc");draw("inst");draw("obl");renderSplit();renderPocket();calc()}
@@ -712,7 +755,17 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     r.periods.forEach(function(pd){
       var other=String(pd.f).slice(0,4)!==r.year||String(pd.t).slice(0,4)!==r.year;
       var range=pd.f===pd.t?dayLabel(pd.t,other):dayLabel(pd.f,other)+" – "+dayLabel(pd.t,other);
-      bp.appendChild(logRow(pd.cur?"الشهر الحالي":range,(pd.cur?"منذ "+dayLabel(pd.f,other)+" · ":"")+"المتبقي "+fmt(pd.bal),fmt(pd.paid)));
+      var d=el("details","lm"),sm=el("summary");
+      sm.appendChild(logRow(pd.cur?"الشهر الحالي":range,(pd.cur?"منذ "+dayLabel(pd.f,other)+" · ":"")+"المتبقي "+fmt(pd.bal),fmt(pd.paid)));
+      sm.firstChild.insertAdjacentHTML("beforeend",CHEV);
+      d.appendChild(sm);
+      var box=el("div","ld");
+      function line(a,b,strong){var l=el("div","ll"+(strong?" s":"")),x=el("span"),y=el("span","n");x.textContent=a;y.textContent=b;l.appendChild(x);l.appendChild(y);box.appendChild(l)}
+      if(pd.cin)line(pd.cin<0?"عجز مرحَّل":"رصيد مرحَّل",fmt(pd.cin));
+      line("الدخل",fmt(pd.inc==null?0:pd.inc));
+      pd.items.forEach(function(x){line(x.n||"بدون اسم",x.p>=x.a?"مسدَّد "+fmt(x.p):x.p>0?fmt(x.p)+" من "+fmt(x.a):"متبقي "+fmt(x.a))});
+      line("المسدَّد",fmt(pd.paid),true);line("المتبقي",fmt(pd.bal),true);
+      d.appendChild(box);bp.appendChild(d);
     });
   }
   $("logBtn").onclick=function(){renderLog();openDlg($("log"))};
