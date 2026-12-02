@@ -113,7 +113,7 @@ h2{font-weight:500;font-size:1.02rem;line-height:1.5;margin:0}
 .section-list{margin-top:4px}
 
 .row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
-.list>.row:last-child,.al:last-child{border-bottom:0}
+.list>.row:last-child,.al:last-child,#inc>.row:last-child,.solo #salaryBox .row{border-bottom:0}
 .main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:66px;padding:8px 10px;border-radius:16px;text-align:start;transition:background .15s}
 .main:active{background:var(--field)}
 .ic{width:40px;height:40px;border-radius:13px;flex:none;display:grid;place-items:center;color:var(--tc,var(--t0));background:color-mix(in srgb,var(--tc,var(--t0)) 14%,transparent)}
@@ -247,7 +247,10 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
     </nav>
   </div>
 
-  <div class="list" id="salaryBox"></div>
+  <section id="s-inc" style="margin-top:14px">
+    <div class="head"><h2>الدخل</h2><span class="n" id="tInc"></span><button class="addb" type="button" data-add="inc"></button></div>
+    <div class="list section-list" id="incList" style="--tc:var(--t0)"><div id="salaryBox"></div><div id="inc"></div></div>
+  </section>
 
   <section id="s-inst">
     <div class="head"><h2>الأقساط</h2><span class="n" id="tInst"></span><button class="addb" type="button" data-add="inst"></button></div>
@@ -333,17 +336,21 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
     cup:"M6 8h12l-1.2 12H7.2zM5 8h14M9.5 8l1-4h3.5",
     wallet:"M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5zM16.5 13.5h.01",
     coin:"M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM12 9v6M10 10.8h4",
+    work:"M4 8h16v11H4zM9 8V5.5h6V8M4 13h16",
     bill:"M6 3.5h12V21l-3-1.8-3 1.8-3-1.8L6 21zM9 8.5h6M9 12.5h6"
   };
   var MATCH=[["car",/سيار|مركب/],["cart",/مقاضي|بقال|تموين|سوبر|تسوق|مشتريات/],["fuel",/بنزين|وقود|ديزل/],["home",/إيجار|ايجار|سكن|بيت|منزل|شقة|عقار/],["bolt",/كهرب/],
     ["cup",/موية|مويه|نسلي|قهوة|مطعم|أكل|اكل/],["drop",/ماء|مياه/],["phone",/جوال|إنترنت|انترنت|نت|اتصال|هاتف|باقة/],
-    ["bank",/قرض|بنك|تمويل|بطاق|فيزا|ائتمان/]];
+    ["bank",/قرض|بنك|تمويل|بطاق|فيزا|ائتمان|دعم|حساب المواطن|ضمان|حافز|تقاعد|معاش/],
+    ["work",/عمل حر|مستقل|فريلانس|مشروع|عمولة|استشار|تدريس|دورة/]];
   function icon(name,fallback,fixed){
     name=String(name||"");
     if(!fixed)for(var i=0;i<MATCH.length;i++)if(MATCH[i][1].test(name))return SVG(ICON[MATCH[i][0]]);
     return SVG(ICON[fallback||"bill"]);
   }
-  var WORD={inst:["إضافة قسط","تعديل القسط"],obl:["إضافة التزام","تعديل الالتزام"],split:["إضافة مخصص","تعديل المخصص"]};
+  var WORD={inc:["إضافة دخل","تعديل الدخل"],inst:["إضافة قسط","تعديل القسط"],obl:["إضافة التزام","تعديل الالتزام"],split:["إضافة مخصص","تعديل المخصص"]};
+  var STATUS={inc:["مستلَم","متوقع"],inst:["مسدَّد","مستحق"],obl:["مسدَّد","مستحق"]};
+  var FALLBACK={inc:"coin",inst:"bank",obl:"bill"};
   var EMPTY={inst:"لا أقساط مسجّلة",obl:"لا التزامات مسجّلة",split:"لا مخصصات مسجّلة"};
 
   /* الأرقام: تقبل الأرقام العربية والفواصل وتتجاهل السالب */
@@ -364,13 +371,14 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
   var canStore=true;
   try{var s=localStorage.getItem(KEY);if(s){var p=JSON.parse(s);if(p&&Array.isArray(p.inst)&&Array.isArray(p.obl))state=p}}catch(e){canStore=false}
   if(!Array.isArray(state.split))state.split=defaultSplit();
+  if(!Array.isArray(state.inc))state.inc=[];
   state.split.forEach(function(x){x.k=Math.min(8,Math.max(1,parseInt(x.k,10)||1));if(!Array.isArray(x.u))x.u=[]});
 
   function monthKey(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)}
   function rollMonth(){
     var cur=monthKey();
     if(state.month===cur)return false;
-    state.inst.concat(state.obl).forEach(function(x){x.p=false});
+    state.inc.concat(state.inst,state.obl).forEach(function(x){x.p=false});
     state.split.forEach(function(x){x.u=[]});
     state.month=cur;
     return true;
@@ -429,13 +437,15 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
 
   function renderList(name){
     var box=$(name);box.innerHTML="";
-    if(!state[name].length){box.appendChild(el("p","empty",EMPTY[name]));return}
+    if(name==="inc")$("incList").classList.toggle("solo",!state.inc.length);
+    else if(!state[name].length){box.appendChild(el("p","empty",EMPTY[name]));return}
     state[name].forEach(function(it,i){
       var row=el("div","row"+(it.p?" paid":""));
-      var m=mainBtn(it.n,it.p?"مسدَّد":"مستحق",it.a,name==="inst"?"bank":"bill");
+      var word=STATUS[name][it.p?0:1];
+      var m=mainBtn(it.n,word,it.a,FALLBACK[name]);
       m.onclick=function(){editItem(name,i)};
       var st=el("button","st","<i>"+CHECK+"</i>");st.type="button";
-      st.setAttribute("aria-pressed",!!it.p);st.setAttribute("aria-label",(it.p?"مسدَّد":"مستحق")+": "+(it.n||""));
+      st.setAttribute("aria-pressed",!!it.p);st.setAttribute("aria-label",word+": "+(it.n||""));
       st.onclick=function(){it.p=!it.p;tap();renderList(name);calc();
         var again=$(name).querySelectorAll(".st")[i];if(again)again.focus({preventScroll:true})};
       row.appendChild(m);row.appendChild(st);box.appendChild(row);
@@ -556,7 +566,8 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
 
   var RING=2*Math.PI*30;
   function calc(){
-    var sal=num(state.salary),pk=num(state.pocket);
+    var sal=num(state.salary)+sum(state.inc),pk=num(state.pocket);
+    $("tInc").textContent=money(sal);
     var ti=sum(state.inst),tb=sum(state.obl),ts=sum(state.split),to=tb+ts;
     var left=sal-ti-to-pk,neg=left<0;
     $("tInst").textContent=money(ti);$("tObl").textContent=money(tb);$("tSplit").textContent=money(ts);
@@ -567,14 +578,14 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
     $("card").className="card"+(neg?" neg":"");
     $("mini").classList.toggle("neg",neg);
     $("dLabel").textContent=label;$("mLabel").textContent=label;
-    $("dPct").textContent=sal>0?(Math.abs(left)/sal*100).toFixed(1)+"% من الراتب":"";
+    $("dPct").textContent=sal>0?(Math.abs(left)/sal*100).toFixed(1)+"% من الدخل":"";
     var base=Math.max(sal,ti+to+pk,1);
     [ti,to,pk,Math.max(left,0)].forEach(function(v,i){$("b"+(i+1)).style.width=(v/base*100)+"%"});
 
     var r=$("ratio"),pct=sal>0?ti/sal*100:0;
     r.hidden=!(sal>0&&ti>0);
     r.className="foot"+(pct>33?" warn":"");
-    r.textContent="نسبة الأقساط "+pct.toFixed(1)+"% من الراتب"+(pct>33?"، أعلى من الثلث":"");
+    r.textContent="نسبة الأقساط "+pct.toFixed(1)+"% من الدخل"+(pct>33?"، أعلى من الثلث":"");
 
     var all=state.inst.concat(state.obl),paid=0,due=0,np=0;
     all.forEach(function(x){var a=num(x.a);if(x.p){paid+=a;np++}else due+=a});
@@ -599,9 +610,9 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
   mb.onclick=function(){window.scrollTo({top:0,behavior:reduce?"auto":"smooth"})};
 
   document.addEventListener("visibilitychange",function(){
-    if(!document.hidden&&rollMonth()){draw("split");draw("inst");draw("obl");calc()}
+    if(!document.hidden&&rollMonth()){draw("inc");draw("split");draw("inst");draw("obl");calc()}
   });
-  renderSingles();draw("split");draw("inst");draw("obl");calc();
+  renderSingles();draw("inc");draw("split");draw("inst");draw("obl");calc();
   /* يعمل بدون إنترنت عند فتحه من رابط */
   if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
