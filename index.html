@@ -122,6 +122,7 @@ h2{font-weight:500;font-size:1.02rem;line-height:1.5;margin:0}
 .tx b{display:block;font-weight:500;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tx small{display:block;color:var(--muted);font-size:.8rem;line-height:1.5}
 .tx small b{display:inline;color:var(--ink)}
+.tx small:empty{display:none}
 .amt{font-weight:500;font-size:1.02rem;white-space:nowrap;direction:ltr}
 .row.paid .tx>b,.row.paid .amt{color:var(--muted)}
 .row.paid .tx small{color:var(--accent)}
@@ -289,7 +290,6 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   </section>
 
   <section id="s-pocket">
-    <div class="head"><h2>المصروف الشخصي</h2></div>
     <div class="list section-list" id="pocketBox"></div>
   </section>
 
@@ -378,7 +378,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     return SVG(ICON[fallback||"bill"]);
   }
   var WORD={inc:["إضافة دخل","تعديل الدخل"],inst:["إضافة قسط","تعديل القسط"],obl:["إضافة التزام","تعديل الالتزام"],split:["إضافة مخصص","تعديل المخصص"]};
-  var STATUS={inc:["مستلَم","غير مستلَم"],inst:["مسدَّد","مستحق"],obl:["مسدَّد","مستحق"]};
+  var STATUS={inc:["مستلَم","غير مستلَم"],inst:["مسدَّد","متبقي"],obl:["مسدَّد","متبقي"]};
   var FALLBACK={inc:"coin",inst:"bank",obl:"bill"};
   var EMPTY={inst:"لا أقساط مسجّلة",obl:"لا التزامات مسجّلة",split:"لا مخصصات مسجّلة"};
 
@@ -422,7 +422,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     t.income=t.salary+t.incGot;t.incomePlan=t.salary+t.incAll;
     t.paid=t.inst.paid+t.obl.paid+t.split.paid+t.pocket.paid;
     t.plan=t.inst.plan+t.obl.plan+t.split.plan+t.pocket.plan;
-    t.balance=t.income-t.paid;          /* الرصيد الحالي */
+    t.balance=t.income-t.paid;          /* الرصيد المتبقي */
     t.projected=t.incomePlan-t.plan;    /* بعد سداد الكل */
     return t;
   }
@@ -577,7 +577,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   /* مخصص بأجزاء: كل جزء يُخصم عند الضغط عليه فقط */
   function allocView(it,name,fallback,fixed,onEdit,redraw,boxId,index){
     var p=parts(it),k=p.am.length,d=el("div","al"),row=el("div","row");
-    var m=mainBtn(name,"المتاح <b>"+fmt(p.avail)+"</b> من "+fmt(p.total),p.total,fallback,fixed);
+    var m=mainBtn(name,"المتبقي <b>"+fmt(p.avail)+"</b> من "+fmt(p.total),p.total,fallback,fixed);
     m.onclick=onEdit;
     row.appendChild(m);row.insertAdjacentHTML("beforeend",CHEV);d.appendChild(row);
     var pb=el("div","segs");pb.style.gridTemplateColumns="repeat("+k+",1fr)";
@@ -585,7 +585,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       var on=!!it.u[j],b=el("button","seg");b.type="button";
       b.textContent=(on?"✓ ":"")+fmt(x);
       b.setAttribute("aria-pressed",on);
-      b.setAttribute("aria-label","الجزء "+(j+1)+"، "+money(x)+"، "+(on?"مصروف":"متاح"));
+      b.setAttribute("aria-label","الجزء "+(j+1)+"، "+money(x)+"، "+(on?"مصروف":"متبقي"));
       b.onclick=function(){
         function flip(){it.u[j]=!it.u[j];redraw();calc()}
         flip();tap();
@@ -610,7 +610,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   }
   function renderSalary(){
     var box=$("salaryBox");box.innerHTML="";box.style.setProperty("--tc","var(--t0)");
-    var row=el("div","row"),m=mainBtn("الراتب الشهري","شهرياً",H(state.salary),"wallet",true);
+    var row=el("div","row"),m=mainBtn("الراتب الشهري","",H(state.salary),"wallet",true);
     m.onclick=function(){
       openSheet({title:"الراتب الشهري",amount:state.salary,onSave:function(v){state.salary=v.a;renderSalary();calc()}});
     };
@@ -712,7 +712,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     r.periods.forEach(function(pd){
       var other=String(pd.f).slice(0,4)!==r.year||String(pd.t).slice(0,4)!==r.year;
       var range=pd.f===pd.t?dayLabel(pd.t,other):dayLabel(pd.f,other)+" – "+dayLabel(pd.t,other);
-      bp.appendChild(logRow(pd.cur?"الشهر الحالي":range,(pd.cur?"منذ "+dayLabel(pd.f,other)+" · ":"")+"الرصيد "+fmt(pd.bal),fmt(pd.paid)));
+      bp.appendChild(logRow(pd.cur?"الشهر الحالي":range,(pd.cur?"منذ "+dayLabel(pd.f,other)+" · ":"")+"المتبقي "+fmt(pd.bal),fmt(pd.paid)));
     });
   }
   $("logBtn").onclick=function(){renderLog();openDlg($("log"))};
@@ -740,14 +740,14 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     $("tObl").textContent=money(t.obl.plan);$("tSplit").textContent=money(t.split.plan);
 
     setLeft(t.balance);
-    var label=empty?"أدخل الراتب":"الرصيد الحالي";
+    var label=empty?"أدخل الراتب":"الرصيد المتبقي";
     $("dLabel").textContent=label;$("mLabel").textContent=label;
     $("card").className="card"+(neg?" neg":"");
     $("mini").classList.toggle("neg",neg);
     $("dPct").textContent=t.nAll?"مسدَّد "+t.nPaid+"/"+t.nAll:"";
     var pj=$("proj");
     pj.className="proj"+(t.projected<0?" warn":"");
-    pj.textContent=t.projected<0?"عجز بعد سداد الكل: "+money(-t.projected):"بعد سداد الكل: "+money(t.projected);
+    pj.textContent=t.projected<0?"عجز بعد سداد الكل: "+money(-t.projected):"المتبقي بعد سداد الكل: "+money(t.projected);
     pj.hidden=empty;
 
     /* الشريط: خانة لكل فئة بحجم المخطط، ويمتلئ منها ما دُفع فعلاً */
