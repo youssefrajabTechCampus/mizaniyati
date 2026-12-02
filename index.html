@@ -228,6 +228,15 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
 .ghost{display:block;width:100%;min-height:54px;margin-top:30px;border-radius:18px;font-weight:500;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge),var(--lift)}
 .ghost:active{background:var(--field)}
 .note{color:var(--muted);margin:0 0 16px}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:30px}
+.ends .ghost{margin-top:0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.stats div{background:var(--field);border-radius:16px;padding:12px 14px}
+.stats span{display:block;color:var(--muted);font-size:.82rem}
+.stats b{display:block;font-weight:500;font-size:1.15rem;line-height:1.6;color:var(--accent)}
+h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
+.lr{display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.lr:last-child{border-bottom:0}
 .cancel{height:54px;padding:0 22px;border-radius:18px;background:var(--field);font-weight:500}
 
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -284,7 +293,7 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
     <div class="list section-list" id="pocketBox"></div>
   </section>
 
-  <button class="ghost" type="button" id="nmBtn">بدء شهر جديد</button>
+  <div class="ends"><button class="ghost" type="button" id="logBtn">سجل السداد</button><button class="ghost" type="button" id="nmBtn">بدء شهر جديد</button></div>
 </main>
 
 <div class="mini" id="mini"><button type="button" tabindex="-1"><span id="mLabel"></span><b><bdi id="mLeft" dir="ltr"></bdi> ر.س</b></button></div>
@@ -305,8 +314,16 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
 <dialog id="nm" aria-labelledby="nmT">
   <div class="grab"></div>
   <div class="sh"><h3 id="nmT">بدء شهر جديد</h3><button class="close" type="button" data-close aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
-  <p class="note">تُمسح علامات السداد والصرف والاستلام، وتبقى المبالغ.</p>
+  <p class="note">يُحفظ هذا الشهر في سجل السداد، وتُمسح العلامات، وتبقى البنود ومبالغها.</p>
   <div class="acts"><button class="cancel" type="button" data-close>إلغاء</button><button class="pri" type="button" id="nmGo">بدء</button></div>
+</dialog>
+
+<dialog id="log" aria-labelledby="lgT">
+  <div class="grab"></div>
+  <div class="sh"><h3 id="lgT">سجل السداد</h3><button class="close" type="button" data-close aria-label="إغلاق"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
+  <div class="stats"><div><span id="lgYearL"></span><b id="lgYear"></b></div><div><span>منذ البداية</span><b id="lgAll"></b></div></div>
+  <h4>حسب البند</h4><div class="lbox" id="lgItems"></div>
+  <h4>حسب الشهر</h4><div class="lbox" id="lgMonths"></div>
 </dialog>
 
 <dialog id="look" aria-labelledby="lkT">
@@ -387,7 +404,7 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
     return {am:am,spent:sp,total:T,avail:Math.max(0,T-sp)};
   }
   function normalize(s){
-    ["inc","inst","obl","split"].forEach(function(n){if(!Array.isArray(s[n]))s[n]=[]});
+    ["inc","inst","obl","split","hist"].forEach(function(n){if(!Array.isArray(s[n]))s[n]=[]});
     if(!s.pk||typeof s.pk!=="object")s.pk={a:s.pocket==null?"":s.pocket,k:4,u:[],c:0};
     s.split.concat([s.pk]).forEach(function(x){
       x.k=clampK(x.k);
@@ -414,6 +431,38 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
     s.split.concat([s.pk]).forEach(function(x){x.u=[];x.c=0});
     return s;
   }
+  /* السجل: كل شهر يُغلق يُحفظ بما سُدِّد فيه، ليُتابَع المسدَّد عبر الأشهر والسنوات */
+  function iso(d){function z(n){return (n<10?"0":"")+n}return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
+  function monthRecord(s,to){
+    var t=totals(s),items=[];
+    function add(c,n,a,p){if(a>0||p>0)items.push({c:c,n:String(n||""),a:a,p:p})}
+    s.inst.forEach(function(x){var a=H(x.a);add("inst",x.n,a,x.p?a:0)});
+    s.obl.forEach(function(x){var a=H(x.a);add("obl",x.n,a,x.p?a:0)});
+    s.split.forEach(function(x){var q=parts(x);add("split",x.n,Math.max(q.total,q.spent),q.spent)});
+    var k=parts(s.pk);add("pk","المصروف الشخصي",Math.max(k.total,k.spent),k.spent);
+    return {f:s.start||to,t:to,inc:t.income,paid:t.paid,bal:t.balance,items:items};
+  }
+  function closeMonth(s,today){
+    s.hist.push(monthRecord(s,today));
+    if(s.hist.length>120)s.hist=s.hist.slice(-120);
+    clearMonth(s);s.start=today;
+    return s;
+  }
+  function summary(s,today){
+    var year=today.slice(0,4),cur=monthRecord(s,today);cur.cur=true;
+    var periods=s.hist.concat([cur]),r={year:year,yearPaid:0,allPaid:0,items:[],periods:periods.slice().reverse()},map={};
+    periods.forEach(function(pd){
+      var inYear=String(pd.t).slice(0,4)===year;
+      r.allPaid+=pd.paid;if(inYear)r.yearPaid+=pd.paid;
+      pd.items.forEach(function(x){
+        var key=x.c+"|"+x.n,m=map[key]||(map[key]={c:x.c,n:x.n,times:0,year:0,all:0});
+        if(x.p>0){m.times++;m.all+=x.p;if(inYear)m.year+=x.p}
+      });
+    });
+    Object.keys(map).forEach(function(k){if(map[k].all>0)r.items.push(map[k])});
+    r.items.sort(function(a,b){return b.all-a.all});
+    return r;
+  }
   /*PURE-END*/
 
   function fmt(h){return (h<0?"-":"")+f2.format(Math.abs(h)/100)}
@@ -436,6 +485,7 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
   }catch(e){canStore=false}
   if(!Array.isArray(state.split))state.split=defaultSplit();
   normalize(state);
+  if(!state.start)state.start=iso(new Date());
 
   function save(){
     state.pocket=state.pk.a;
@@ -632,9 +682,40 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
   $("nmBtn").onclick=function(){openDlg(nm)};
   $("nmGo").onclick=function(){
     var snap=JSON.stringify(state);
-    closeDlg(nm);clearMonth(state);drawAll();window.scrollTo(0,0);
+    closeDlg(nm);closeMonth(state,iso(new Date()));drawAll();window.scrollTo(0,0);
     toast("بدأ شهر جديد",function(){state=normalize(JSON.parse(snap));drawAll()});
   };
+
+  /* سجل السداد */
+  var CAT={inst:"قسط",obl:"التزام",split:"مخصص",pk:"مخصص"};
+  function dayLabel(s,withYear){
+    var a=String(s).split("-"),d=new Date(+a[0],+a[1]-1,+a[2]),o={day:"numeric",month:"long"};
+    if(withYear)o.year="numeric";
+    return d.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",o);
+  }
+  function logRow(title,sub,amount,muted){
+    var r=el("div","lr"),tx=el("span","tx"),b=el("b"),sm=el("small"),am=el("span","amt");
+    b.textContent=title;sm.textContent=sub;tx.appendChild(b);tx.appendChild(sm);
+    am.textContent=amount;if(muted)am.style.color="var(--muted)";
+    r.appendChild(tx);r.appendChild(am);return r;
+  }
+  function renderLog(){
+    var today=iso(new Date()),r=summary(state,today);
+    $("lgYearL").textContent="المسدَّد في "+r.year;$("lgYear").textContent=money(r.yearPaid);$("lgAll").textContent=money(r.allPaid);
+    var bi=$("lgItems");bi.innerHTML="";
+    if(!r.items.length)bi.appendChild(el("p","empty","لا مدفوعات مسجّلة"));
+    r.items.forEach(function(x){
+      var times=x.c==="inst"||x.c==="obl"?" · "+x.times+(x.times===1?" شهر واحد":x.times===2?" شهران":x.times<=10?" أشهر":" شهراً"):"";
+      bi.appendChild(logRow(x.n||"بدون اسم",CAT[x.c]+times+" · "+fmt(x.year)+" في "+r.year,fmt(x.all)));
+    });
+    var bp=$("lgMonths");bp.innerHTML="";
+    r.periods.forEach(function(pd){
+      var other=String(pd.f).slice(0,4)!==r.year||String(pd.t).slice(0,4)!==r.year;
+      var range=pd.f===pd.t?dayLabel(pd.t,other):dayLabel(pd.f,other)+" – "+dayLabel(pd.t,other);
+      bp.appendChild(logRow(pd.cur?"الشهر الحالي":range,(pd.cur?"منذ "+dayLabel(pd.f,other)+" · ":"")+"الرصيد "+fmt(pd.bal),fmt(pd.paid)));
+    });
+  }
+  $("logBtn").onclick=function(){renderLog();openDlg($("log"))};
 
   /* الرصيد: عدّ متحرك قصير عند التغيّر */
   var cur=null,raf=0;
