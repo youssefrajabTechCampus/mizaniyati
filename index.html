@@ -675,7 +675,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   /* FIX F1: إشعار فاتورة صادرة أو مستحقة أو تذكير ليس سداداً؛ FIX F7: إعلان */
   var NOTICE=/صدرت|صدور|إصدار|اصدار|فاتورة جديدة|تاريخ الاستحقاق|مستحقة|is due|due (?:on|date)|now available|reminder|تذكير|آخر موعد|عروض|عرض خاص|خصم يصل|استمتع|will be returned|has been refunded|سيتم (?:استرجاع|استرداد|إيداع)|في حسابك البنكي|(?:^|\s)تبقى\s|موعد سداد|ادفع الآن|pay (?:now|before)|bill amount|معلق|بانتظار التسوية|اربح|order confirmed|for order|لطلب|دفعتك|^\s*حساب المواطن\s*:|إيداع الدفعة|statement|ملخص|طلب تحويل|سيتم تنفيذ|will run|under review|advance|approved|الموافقة|حد الشراء|حد (?:ال)?سحب|limit|كشف حساب|نقاط مكافأة|(?:^|\s)\d+ نقطة|points|اكسب|(?:^|\s)earn|^\s*(?:tabby|tamara|تمارا|تابي|spotify|mobily|موبايلي|stc(?! ?(?:bank|pay))|zain|زين|netflix|apple|noon|نون|amazon|أمازون|jarir|جرير|salla|سلة|zid|زد|hungerstation|jahez|keeta|careem|uber|shein|temu)\s*[:\-]|will execute|will be executed|will be credited|سيودع|سيُودع|withdraw up to|احصل على/i;   /* R3-F1 */   /* R2-F1 */
   /* نقل المال بين حسابات صاحبه ليس دخلاً ولا مصروفاً — FIX F3/F4: إيداع نقدي وسداد البطاقة بالإنجليزية */
-  var OWN=/إضافة [أا]موال|تغذية محفظة|account funding|between your accounts|بين حساباتك|سداد بطاقة|شحن محفظة|top.?up|إيداع نقدي|ايداع نقدي|cash deposit|credit card (?:re)?payment|payment received for your credit card|من حسابك في بنك آخر|من حساب التوفير|سداد (?:فاتورة |مستحقات |مديونية )?(?:ال)?بطاق|سداد (?:ال)?ائتمان/i;
+  var OWN=/wallet load|investment funding|account check|card verification|شحن المحفظة|تمويل محفظة|التحقق من البطاقة|إضافة [أا]موال|تغذية محفظة|account funding|between your accounts|بين حساباتك|سداد بطاقة|شحن محفظة|top.?up|إيداع نقدي|ايداع نقدي|cash deposit|credit card (?:re)?payment|payment received for your credit card|من حسابك في بنك آخر|من حساب التوفير|سداد (?:فاتورة |مستحقات |مديونية )?(?:ال)?بطاق|سداد (?:ال)?ائتمان/i;
   var T_IN=/وارد|إيداع|ايداع|راتب|incoming|deposit|credited|salary|payroll|استلام|استلمت|received|وصلتك|[أا]رسل لك|إلى حسابك من/i;   /* R2-F3 */   /* FIX F10 */
   var T_OUT=/صادر|outgoing|transfer to|[أا]مر مستديم|standing order|تم تحويل|تحويل إلى|حوالة دولية|outward|remittance|تحويل محلي|fund transfer|حوالة سريعة|دفع إلى|[إا]رسال|sent/i;   /* R2-F4 */   /* FIX F9 */
   var T_BILL=/سداد فاتورة|سداد فواتير|فاتورة|مدفوعات|bill|payment|خصم قسط|قسط تمويل|استقطاع|instal+ment|^سداد(?:\s|$)|سداد رسوم|دفع مخالف|دفع رسوم|recharge|شحن رصيد|قسط شهري/i;   /* R2-F5 */   /* FIX F17 */
@@ -701,10 +701,27 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   var DOUBT=/fail|declin|unsuccess|not (?:completed|dispensed|approved|processed)|could ?n[o']t|unable|pending|attempt|blocked|cancel|revers|will be|up to|offer|instal|eligible|not success|incomplete|denied|error|expired|dispute|not authori|no cash|returned|processing|expected|hold|void|timed? ?out|refus|suspicio|flag|delay|retract|not taken|posted|receipt|from SAR|\?|؟|فشل|تعذ|لم يتم|لم تتم|لم يكتمل|لم تكتمل|غير ناجح|غير مكتمل|مرفوض|رفض|لغاء|ملغ|معلق|معلّق|قيد |محاول|سيتم|سوف|سيودع|ستودع|غداً|غدا |حتى |عرض|قسّط|قسط |تقسيط|مؤهل|لم تنجح|لم ينجح|لم يُصرف|لم يصرف|متوقف|إيقاف|ايقاف|اشتباه|معطّل|معطل|سيُعاد|سيعاد|رُدّ|تأخر|تأخير|بعد العيد|جاهز|تحت المراجعة|قيده|تم قيد/i;
   /* شكل معروف: رسالة تُسجَّل وحدها فقط إن كانت متعددة الأسطر، وسطرها الأول عنوان عملية معروف، وكل سطر بعده حقل معروف
      (مبلغ، تاجر، بطاقة، تاريخ، رصيد فيه رقم…). أي سطر حر (حالة، ملاحظة، مرجع، سعر، عرض) يجعلها تنتظر التأكيد */
-  var S_HEAD=/^(?:[^:\n]{2,20}:\s*)?(?:عملية\s+|خصم\s+)?(?:شراء|purchase|pos|سحب|atm|cash|راتب|إيداع راتب|ايداع راتب|salary|payroll|local|international|online|apple pay|e-?commerce|debit card|card)(?:[\s\-]+(?:عبر|نقاط|نقطة|البيع|بيع|إنترنت|انترنت|الإنترنت|الانترنت|إلكتروني|أونلاين|محلي|دولي|دولية|مدى|apple|pay|pos|purchase|online|local|international|internet|withdrawal|cash|نقدي|صراف|آلي|راتب|credit|deposit|\(mada\)|mada|visa|فيزا|ابل|باي|شهري|via|بالبطاقة|الائتمانية|ائتمانية|بدون|بطاقة|من|جهاز|الراجحي|الصراف|الآلي|خصم|بالعملة|الأجنبية|transfer|wps|for|dec))*\s*$/i;
+  var S_HEAD=/^(?:[^:\n]{2,20}:\s*)?(?:عملية\s+|خصم\s+)?(?:شراء|purchase|pos|سحب|atm|cash|راتب|إيداع راتب|ايداع راتب|salary|payroll|local|international|online|apple pay|e-?commerce|debit card|card)(?:[\s\-]+(?:عبر|نقاط|نقطة|البيع|بيع|إنترنت|انترنت|الإنترنت|الانترنت|إلكتروني|أونلاين|محلي|دولي|دولية|مدى|apple|pay|pos|purchase|online|local|international|internet|withdrawal|cash|نقدي|صراف|آلي|راتب|credit|deposit|\(mada\)|mada|visa|فيزا|ابل|باي|شهري|via|بالبطاقة|الائتمانية|ائتمانية|بدون|بطاقة|من|جهاز|الراجحي|الصراف|الآلي|خصم|مدىapple|بالعملة|الأجنبية|transfer|wps|for|dec))*\s*$/i;
   var S_LABEL=/^(?:المبلغ|مبلغ|القيمة|amount|amt|بـ|ب|لدى|من|عند|at|merchant|التاجر|المتجر|الجهة|بطاقة|البطاقة|card|عبر|في|فى|on|date|التاريخ|الرصيد|رصيد|الحد|balance|available|limit|الموقع|مكان السحب|location|atm|الدولة|country|ما يعادل|بما يعادل|sar equivalent|رسوم|fee|ضريبة|vat|إجمالي|اجمالي|total|سعر الصرف|حساب|الحساب|account|إلى حساب|to|من حساب|لـ|رقم البطاقة|بتاريخ|المكان|employer|from|via|محفظة|رقم)(?:\s|:|\-|$|[0-9*])/i;
   var S_GLUE=/^(?:من|لدى|بـ|ب|لـ|عبر|مبلغ|المبلغ|بطاقة|في|فيزا|مدى)[^\s:]/,S_BAL=/^(?:الرصيد|رصيد|الحد|balance|available|limit)/i;
   var S_WORDS=/[a-z؀-ۿ]{3,}\s+[a-z؀-ۿ]{3,}\s+[a-z؀-ۿ]{3,}\s+[a-z؀-ۿ]{3,}/i;
+  /* قيم الحقول: حقل معروف الاسم لكن قيمته ملاحظة («لدى: جرير (لم تُخصم)»، «Date: retry later») لا يُسجَّل وحده.
+     وكذلك علامة الدائن أو السالب (مال عائد)، والضرب ×، وصيغة 1.250,00 */
+  function plainValues(text){
+    var t=latin(text).replace(/\r/g,""),lines=t.split(/\n|;/).map(function(l){return l.trim()}).filter(Boolean).slice(1),i,l,m,v;
+    if(/(?:SAR|SR|ريال|ر\.س|:)\s*-\s*\d|\bCR\b|دائن|×|\d\.\d{3},\d{2}/i.test(t))return false;
+    for(i=0;i<lines.length;i++){
+      l=lines[i];
+      m=l.match(/^(?:لدى|عند|at|merchant|التاجر|المتجر|الجهة|الموقع|location|مكان السحب|التاريخ|date|on|في|الحساب|account|حساب|المبلغ|مبلغ|amount|بطاقة|البطاقة|card)\s*[:\-]\s*(.*)$/i);
+      if(!m)continue;
+      v=m[1].replace(/\(\s*(?:SAR|SR|ريال)?\s*[\d,.]+\s*(?:SAR|SR|ريال)?\s*\)/gi,"");   /* (SAR 224.96) بعد مبلغ بعملة أجنبية */
+      if(/\([^)]*[a-z؀-ۿ]{3}[^)]*\)|\s[-–]\s+[a-z؀-ۿ]/i.test(v)&&!/apple pay|mada|مدى|visa|فيزا|master/i.test(v))return false;
+      if(/^(?:التاريخ|date|on)/i.test(l)&&/[a-z؀-ۿ]{3}/i.test(v.replace(/(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر/gi,"")))return false;
+      if(/^(?:بطاقة|البطاقة|card)/i.test(l)&&/[a-z؀-ۿ]{3}/i.test(v.replace(/mada|مدى|visa|فيزا|master(?:card)?|ابل|باي|apple|pay|ائتمانية|إئتمانية|ائتمان|ecommerce|urpay|tweeq|ending/gi,"")))return false;
+      if(/^(?:الحساب|account|حساب)/i.test(l)&&/[a-z؀-ۿ]{3}/i.test(v))return false;
+    }
+    return true;
+  }
   function knownShape(text){
     var raw=latin(text).replace(/\r/g,""),lines=raw.split(/\n|;/).map(function(l){return l.trim()}).filter(Boolean),i,l,free=0;
     if(raw.split(/\n/).filter(function(x){return x.trim()}).length<2)return false;   /* سطر حقيقي واحد: تنتظر */
@@ -760,7 +777,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(ref)r.ref=true;
 /* كلمة شك (bad) أو شكل غير معروف: تنتظر التأكيد. كلمة الشك تستثنيها أيضاً من «تأكيد الكل» */
     if(DOUBT.test(text))r.bad=true;
-    if(r.bad||!knownShape(text))r.doubt=true;
+    if(r.bad||!knownShape(text)||!plainValues(text))r.doubt=true;
     if(type==="buy"&&/^(?:[^\s]+[\s\-]+){0,2}?(?:شراء|purchase|pos)(?:[\s\-:]|$)/i.test(lines[0]))r.plain=true;
     if(fx)r.fx=true;
     if(type==="in"&&!ref&&SALARY.test(t))r.sal=true;
