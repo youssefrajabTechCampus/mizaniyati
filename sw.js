@@ -1,5 +1,6 @@
-// Offline support. Pages come from the network when online (so updates arrive at once) and from the cache when offline.
-const CACHE = "mizaniyati-v2";
+// Offline support. Pages come from the network when online (so updates arrive at once) and from the cache when the
+// network is down, slow (4 seconds) or answers with an error page.
+const CACHE = "mizaniyati-v3";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
@@ -15,8 +16,12 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => { c.put(req, res.clone()); return res; }))));
     return;
   }
-  e.respondWith(
-    fetch(req.url, { cache: "no-cache" }).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match("./")))
-  );
+  const cached = () => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match("./"));
+  const fresh = fetch(req.url, { cache: "no-cache" }).then(res => {
+    if (!res.ok) throw new Error("bad status");
+    const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy));
+    return res;
+  });
+  const slow = new Promise((_, no) => setTimeout(() => no(new Error("slow")), 4000));
+  e.respondWith(Promise.race([fresh, slow]).catch(() => cached().then(hit => hit || fresh)));
 });
