@@ -852,9 +852,10 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var sal0=H(s.salary),ask=tx.t==="bill"||tx.t==="out"||tx.a>(sal0>0?sal0/4:200000)||(tx.t==="buy"&&!tx.plain&&!tx.cash)||!!tx.doubt||overM;
     /* وما سُجِّل وحده في يوم واحد لا يتجاوز ربع الراتب: ما زاد ينتظر (رسائل صغيرة متكررة) */
     if(!ask&&tx.t==="buy"){var day=0;s.tx.forEach(function(x){if(x.ok&&(x.t==="buy"||x.t==="cash")&&x.d===tx.d&&x!==tx)day+=x.a});if(day+tx.a>(sal0>0?sal0/4:200000))ask=true}
+    var big=tx.a>cap;
     k=s.map[merchantKey(tx.m)];
     if(validKey(s,k)&&k!=="salary"&&k!=="cash"&&k.indexOf("inc:")!==0){
-      if(k.indexOf("item:")!==0)return {k:k,sure:!ask&&!spentByHand(findTarget(s,k))};
+      if(k.indexOf("item:")!==0)return {k:k,sure:!ask&&!spentByHand(findTarget(s,k)),hand:spentByHand(findTarget(s,k)),big:big};
       if(findItem(s,k.slice(5)))return {k:k,sure:false};
     }
     if(ask){
@@ -867,8 +868,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       if(tx.t==="bill")for(i=0;i<all.length;i++)if(!all[i].ln&&(near(tx.a,H(all[i].a))||(all[i].late>0&&(near(tx.a,dueOf(all[i]))||near(tx.a,all[i].late)))))return {k:"item:"+all[i].id,sure:false,guess:true};
     }
     var kind=kindOf(KIND,tx.m)||kindOf(AKIND,tx.m);   /* اسم تاجر من رسالة، أو بيان كتبه المستخدم */
-    if(kind)for(i=0;i<s.split.length;i++)if(kindOf(AKIND,s.split[i].n)===kind)return {k:s.split[i].id,sure:!ask&&!spentByHand(s.split[i])};
-    return {k:"pk",sure:!ask&&!spentByHand(s.pk)};
+    if(kind)for(i=0;i<s.split.length;i++)if(kindOf(AKIND,s.split[i].n)===kind)return {k:s.split[i].id,sure:!ask&&!spentByHand(s.split[i]),hand:spentByHand(s.split[i]),big:big};
+    return {k:"pk",sure:!ask&&!spentByHand(s.pk),hand:spentByHand(s.pk),big:big};
   }
   /* مخصص ضُغطت أجزاؤه يدوياً: قد يكون الشراء نفسه مسجَّلاً، فينتظر التأكيد */
   function spentByHand(it){return (it.u||[]).some(function(b){return b})||Math.round(+it.c||0)>0}
@@ -1142,7 +1143,6 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(carryFix)s.carry=Math.round(+s.carry||0)+carryFix;   /* تصحيح المرحَّل بعد البدء يبقى */
     /* 4. ما جرى بعد البدء يُعاد تسجيله على الشهر */
     s.tx.forEach(function(x){if(x.id===salId)x.noRoll=true});
-    var refiled=keep.some(function(p){return p[0].id===salId});
     keep.forEach(function(p){
       var x=p[0],cur=null;s.tx.forEach(function(y){if(y.id===x.id)cur=y});
       if(cur&&!cur.ok){cur.t=x.t;cur.a=x.a;cur.m=x.m;cur.d=x.d;if(x.fx)cur.fx=x.fx;else delete cur.fx}   /* صُحِّح مبلغها بعد البدء */
@@ -1490,9 +1490,9 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       on.appendChild(el("span","ic",SVG(ICON.bill)));on.appendChild(tx2);on.appendChild(go);box.appendChild(on);
     }
     var cash=cashOf(state);
-    /* تأكيد الكل: المصروفات ذات الشكل المعروف والوجهة الواضحة من مرسل معروف فقط (انتظرت لحدٍّ يومي أو شهري، أو لأنها فاتورة).
-       لا وارد، ولا تخمين بالمبلغ، ولا رسالة مشكوك فيها: تلك تُؤكَّد واحدة واحدة بعد قراءتها */
-    var bulk=pend.filter(function(x){var pl=plan(state,x);return x.t!=="in"&&x.a>0&&!x.bad&&!x.doubt&&!pl.guess&&!(x.from&&!state.trust[x.from])});
+    /* تأكيد الكل: المصروفات ذات الشكل المعروف والوجهة الواضحة من مرسل معروف فقط (انتظرت لحدٍّ يومي أو شهري).
+       لا وارد، ولا فاتورة أو حوالة، ولا تخمين بالمبلغ، ولا شراء كبير، ولا مخصص ضُغط منه جزء باليد (قد يكون هو الشراء نفسه)، ولا رسالة مشكوك فيها: تلك تُؤكَّد واحدة واحدة بعد قراءتها */
+    var bulk=pend.filter(function(x){var pl=plan(state,x);return x.t!=="in"&&x.a>0&&!x.bad&&!x.doubt&&!pl.guess&&!pl.hand&&!pl.big&&x.t!=="bill"&&x.t!=="out"&&!(x.from&&!state.trust[x.from])});
     if(bulk.length>1){
       var sum=0;bulk.forEach(function(x){sum+=x.a});
       var ab=el("button","allb");ab.type="button";ab.textContent="تأكيد الكل · "+bulk.length+" عمليات · "+money(sum);
