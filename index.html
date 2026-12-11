@@ -288,6 +288,12 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
 .fld textarea{display:block;width:100%;min-height:150px;border-radius:16px;border:1.5px solid transparent;background:var(--field);padding:12px 16px;outline:0;font:inherit;color:inherit;line-height:1.8;resize:vertical;transition:border-color .15s}
 .fld textarea:focus{border-color:var(--accent)}
 .fld.bad textarea{border-color:var(--neg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:block}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--field);border:1.5px solid transparent;cursor:pointer;font-size:.92rem}
+.chips input:checked+span{border-color:var(--accent);font-weight:500}
+.chips input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .opts{display:grid;gap:6px}
 .opts label{display:block}
 .opts span{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:0 16px;border-radius:14px;background:var(--field);border:1.5px solid transparent;cursor:pointer;transition:border-color .15s}
@@ -452,6 +458,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     <label class="fld" id="txFA"><span>المبلغ</span><div class="money"><input id="txA" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><em>ر.س</em></div></label>
     <p class="err" id="txE" role="alert" hidden></p>
     <fieldset class="fs"><legend id="txL">يُخصم من</legend><div class="opts" id="txK"></div></fieldset>
+    <fieldset class="fs" id="txGF" hidden><legend>نوع الدخل</legend><div class="chips" id="txG"></div></fieldset>
     <button class="lnk" type="button" id="txB" hidden>المرسل ليس بنكي</button>
     <div class="acts"><button class="del" type="button" id="txD"></button><button class="pri" type="submit" id="txS"></button></div>
   </form>
@@ -464,6 +471,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     <label class="fld" id="psFT"><span>نص الرسالة</span><textarea id="psT" rows="6" dir="auto"></textarea></label>
     <p class="err" id="psE" role="alert" hidden>لم يُتعرَّف على عملية في النص.</p>
     <div class="acts"><button class="pri" type="submit">إضافة</button></div>
+    <button class="lnk" type="button" id="psFile">استيراد ملف رسائل</button><input id="smsFile" type="file" accept=".txt,text/plain" hidden>
   </form>
 </dialog>
 
@@ -947,14 +955,16 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     Object.keys(s.bank).forEach(function(n){var b=g(n);b.bal=s.bank[n].b;b.d=s.bank[n].d});
     return order.map(function(n){return by[n]}).sort(function(a,b){return (b.i+b.o+b.mi+b.mo)-(a.i+a.o+a.mi+a.mo)});
   }
+  var GKIND={work:"عمل",free:"عمل حر",loan:"سلفة",aid:"دعم",other:"أخرى"};
   /* مصادر الدخل بالاسم: من أرسل، عبر أي بنك، كم مرة وكم المبلغ، هذا الشهر ومنذ البداية */
   function sourcesOf(s){
     var by={},order=[];
     function add(x,from,cur){
       if(x.t!=="in"||x.ref||x.cashin||!x.m)return;
       var k=(from||"")+"|"+String(x.m).trim().toLowerCase();
-      if(!by[k]){by[k]={n:String(x.m).trim(),via:from||"",c:0,v:0,cur:0,sal:!!x.sal};order.push(k)}
+      if(!by[k]){by[k]={n:String(x.m).trim(),via:from||"",c:0,v:0,cur:0,sal:!!x.sal,g:{}};order.push(k)}
       by[k].c++;by[k].v+=x.a;if(cur)by[k].cur+=x.a;
+      var gk=GKIND[x.g]?x.g:"";by[k].g[gk]=(by[k].g[gk]||0)+x.a;
     }
     s.hist.forEach(function(h){h.tx.forEach(function(x){add(x,x.f,false)})});
     s.tx.forEach(function(x){if(x.ok)add(x,x.from,true)});
@@ -971,6 +981,21 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       if(x!==tx&&x.from&&x.from!==tx.from&&x.a===tx.a&&!x.sal&&!x.ref&&(x.t==="in"||x.t==="out")&&x.t!==tx.t&&Math.abs(daysBetween(x.d,tx.d))<=1&&plainKey(x))return x;
     }
     return null;
+  }
+  /* ملف رسائل يكتبه اختصار في الآيفون: كل رسالة تبدأ بسطر ### ثم المرسل ثم التاريخ ثم النص */
+  function fileMsgs(text,startIso){
+    var out=[],seenIds={};
+    String(text||"").replace(/\r/g,"").split(/^\s*###\s*$/m).forEach(function(blk){
+      var ls=blk.replace(/^\n+|\s+$/g,"").split("\n");if(ls.length<2)return;
+      var from=ls.shift().trim().slice(0,40),d=NaN;
+      if(ls.length>1){var c=Date.parse(ls[0].trim());if(!isNaN(c)&&/\d{4}|\d{1,2}[\/:.-]\d{1,2}/.test(ls[0])&&ls[0].trim().length<40){d=c;ls.shift()}}
+      var body=ls.join("\n").trim();if(!from||!body)return;
+      var dated=!isNaN(d);if(!dated)d=Date.now();
+      if(dated&&startIso){var a=String(startIso).split("-");if(d<new Date(+a[0],+a[1]-1,+a[2]).getTime())return}
+      var id="f"+hashOf(from+"|"+(dated?d:"")+"|"+body);if(seenIds[id])return;seenIds[id]=1;
+      out.push({id:id,from:from,body:body,date:d});
+    });
+    return out;
   }
   /* بصمة صيغة الرسالة: المرسل وأول ثلاث كلمات بلا أرقام */
   function sigOf(from,body){return String(from||"").toLowerCase()+"|"+latin(body).toLowerCase().replace(/[0-9٠-٩.,:*#\/\-]+/g," ").replace(/\s+/g," ").trim().split(" ").slice(0,3).join(" ")}
@@ -1133,7 +1158,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     s.obl.forEach(function(x){var lo=lateOut(x,!variable(x));add("obl",x.n,dueOf(x),got1(x),x.id,x.late,short?Math.min(x.late,lo):lo)});
     s.split.forEach(function(x){var q=parts(x);add("split",x.n,Math.max(q.total,q.spent),q.spent,x.id)});
     var k=parts(s.pk);add("pk","المصروف الشخصي",Math.max(k.total,k.spent),k.spent,"pk");
-    var txs=s.tx.filter(function(x){return x.ok}).map(function(x){var r={t:x.t,a:x.a,m:x.m,d:x.d};if(x.cash)r.cash=1;if(x.from)r.f=x.from;if(x.ref)r.ref=1;if(x.sal)r.sal=1;return r});
+    var txs=s.tx.filter(function(x){return x.ok}).map(function(x){var r={t:x.t,a:x.a,m:x.m,d:x.d};if(x.cash)r.cash=1;if(x.from)r.f=x.from;if(x.ref)r.ref=1;if(x.sal)r.sal=1;if(x.g)r.g=x.g;return r});
     var lo=0;items.forEach(function(x){lo+=x.lo||0});
     return {f:s.start||to,t:to,cin:t.carry,inc:t.income-t.carry,paid:t.paid,bal:t.balance,late:lo,items:items,tx:txs,moves:(s.moves||[]).slice()};
   }
@@ -1743,6 +1768,13 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     $("txS").textContent=draft||tx.ok?"حفظ":"تأكيد";$("txD").textContent=tx.ok?"حذف":"تجاهل";$("txD").hidden=!!draft;
     $("txL").textContent=tx.t==="in"||tx.t==="cash"?"يُضاف إلى":"يُخصم من";
     txOptions(tx,tx.ok?tx.k:draft?"pk":suggest(state,tx));
+    var gb=$("txG"),showG=tx.t==="in"&&!tx.ref&&!tx.cashin;$("txGF").hidden=!showG;gb.innerHTML="";
+    if(showG)Object.keys(GKIND).forEach(function(g){
+      var l=el("label"),i=el("input"),s3=el("span");i.type="radio";i.name="txg";i.value=g;i.checked=(tx.g||"")===g;
+      i.onclick=function(){if(this.dataset.on==="1"){this.checked=false;this.dataset.on=""}else{[].forEach.call(gb.querySelectorAll("input"),function(o){o.dataset.on=""});this.dataset.on="1"}};
+      if(i.checked)i.dataset.on="1";
+      s3.textContent=GKIND[g];l.appendChild(i);l.appendChild(s3);gb.appendChild(l);
+    });
     openDlg(txd);(draft?$("txN"):$("txS")).focus();
   }
   txd.addEventListener("close",function(){txCur=null});
@@ -1760,6 +1792,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var a=H($("txA").value),pick=$("txK").querySelector("input:checked"),k=pick?pick.value:"pk",tx=txCur,n=$("txN").value.trim();
     if((tx.cash||tx.man)&&!n){txErr($("txN"),$("txFN"),"أدخل البيان.");return}
     if(a<=0){txErr($("txA"),$("txFA"),"أدخل المبلغ.");return}
+    var gp=$("txG").querySelector("input:checked");
+    if(!$("txGF").hidden){if(gp)tx.g=gp.value;else delete tx.g}
     var draft=txDraft;closeDlg(txd);
     delete tx.fx;
     if(tx.ok){unapplyTx(state,tx);tx.a=a;if(tx.cash||tx.man)tx.m=n;applyTx(state,tx,k);drawAll()}
@@ -1810,6 +1844,33 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     closeDlg(paste);
     if(ingest(found)&&$("vB").hidden===false)$("s-tx").scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});
   };
+  /* رسالة واحدة من أي مصدر (أندرويد أو ملف): عملية، أو رسالة للتصنيف، أو تُترك */
+  function takeMsg(m,id,found){
+    var d=+m.date||Date.now(),from=String(m.from||"");
+    if(/-AD$/i.test(from))return;                         /* رسائل إعلانية */
+    if(state.block[from])return;                          /* قال المستخدم إنه ليس بنكه */
+    var p=parseSms(m.body),sg=sigOf(from,m.body);
+    if(!p&&state.kind[sg]&&firstAmount(m.body)>0)p={t:state.kind[sg].t,a:firstAmount(m.body),m:state.kind[sg].n,plain:false,doubt:true};   /* صيغة علّمها المستخدم */
+    if(p)found.push({id:id,h:hashOf(m.body),p:p,d:iso(new Date(d)),from:from,ts:d});
+    else if(!state.skip[sg]&&(state.trust[from]||BANKISH.test(from))&&moneyLike(m.body)&&!state.unread.some(function(u){return u.from===from&&u.b===String(m.body).slice(0,280)})){state.unread.push({d:iso(new Date(d)),from:from,b:String(m.body).slice(0,280)});if(state.unread.length>20)state.unread.shift()}
+  }
+  $("psFile").onclick=function(){$("smsFile").value="";$("smsFile").click()};
+  $("smsFile").onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    if(f.size>3e6){$("psE").textContent="الملف أكبر من المسموح.";$("psE").hidden=false;return}
+    var rd=new FileReader();
+    rd.onload=function(){
+      var msgs=fileMsgs(rd.result,state.start),found=[],u0=state.unread.length,s0=state.seen.length;
+      msgs.forEach(function(m){if(state.seen.indexOf(m.id)<0)takeMsg(m,m.id,found)});
+      if(!msgs.length){$("psE").textContent="لا رسائل في الملف.";$("psE").hidden=false;return}
+      closeDlg(paste);
+      var n=ingest(found);
+      if(!n){renderTx();save();toast(state.unread.length>u0?"رسائل للتصنيف: "+(state.unread.length-u0):"لا عمليات جديدة في الملف",null,true)}
+      else if($("vB").hidden===false)$("s-tx").scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});
+    };
+    rd.onerror=function(){$("psE").textContent="تعذّرت قراءة الملف.";$("psE").hidden=false};
+    rd.readAsText(f);
+  };
   /* قراءة الرسائل في تطبيق أندرويد: منذ بداية الشهر الحالي، ثم الجديد فقط */
   function pullSms(){
     if(!smsGranted())return;
@@ -1819,15 +1880,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       list=[];try{list=JSON.parse(Android.sms(String(since))||"[]")}catch(e){break}
       if(!list.length)break;
       full=list.length>=300;
-      list.forEach(function(m){
-        var d=+m.date||Date.now(),from=String(m.from||"");if(d>since)since=d;
-        if(/-AD$/i.test(from))return;                         /* رسائل إعلانية */
-        if(state.block[from])return;                          /* قال المستخدم إنه ليس بنكه */
-        var p=parseSms(m.body),sg=sigOf(from,m.body);
-        if(!p&&state.kind[sg]&&firstAmount(m.body)>0)p={t:state.kind[sg].t,a:firstAmount(m.body),m:state.kind[sg].n,plain:false,doubt:true};   /* صيغة علّمها المستخدم */
-        if(p)found.push({id:"s"+m.id+"_"+d,h:hashOf(m.body),p:p,d:iso(new Date(d)),from:from,ts:d});
-        else if(!state.skip[sg]&&(state.trust[from]||BANKISH.test(from))&&moneyLike(m.body)){state.unread.push({d:iso(new Date(d)),from:from,b:String(m.body).slice(0,280)});if(state.unread.length>20)state.unread.shift()}
-      });
+      list.forEach(function(m){var d=+m.date||Date.now();if(d>since)since=d;takeMsg(m,"s"+m.id+"_"+d,found)});
       if(!full)break;                                         /* الدفعات الأقدم أولاً حتى لا تضيع رسالة */
     }
     state.smsTs=since;
@@ -1889,6 +1942,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     sl.slice(0,12).forEach(function(x){
       var cnt=x.c===1?"حوالة واحدة":x.c===2?"حوالتان":x.c+" حوالات";
       sr.appendChild(logRow(x.n,(x.via?x.via+" · ":"")+cnt+(x.cur&&x.cur!==x.v?" · هذا الشهر "+fmt(x.cur):""),fmt(x.v)));
+      var gs=Object.keys(GKIND).filter(function(g){return x.g[g]}).map(function(g){return GKIND[g]+" "+fmt(x.g[g])});
+      if(gs.length){if(x.g[""])gs.push("غير مصنَّف "+fmt(x.g[""]));var gn=el("p","bnote");gn.textContent=gs.join(" · ");sr.appendChild(gn)}
     });
     var bs=$("dShops");bs.innerHTML="";
     if(!r.shops.length)bs.appendChild(el("p","empty","لا عمليات مسجّلة"));
