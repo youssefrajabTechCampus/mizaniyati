@@ -568,8 +568,16 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   function clampK(k){return Math.min(8,Math.max(1,parseInt(k,10)||1))}
   /* مخصص: المبلغ يقسَّم على k أجزاء، والباقي من الهللات للجزء الأخير. c = مصروف سابق محفوظ عند تعديل المبلغ أو العدد */
   function parts(it){
-    var T=H(it.a),k=clampK(it.k),c=Math.max(0,Math.round(+it.c||0)),R=Math.max(0,T-c),b=Math.floor(R/k),am=[],sp=c+Math.max(0,Math.round(+it.x||0));   /* x = مشتريات مؤكَّدة من رسائل البنك */
-    for(var j=0;j<k;j++){var x=b+(j===k-1?R-b*k:0);am.push(x);if(it.u&&it.u[j])sp+=x}
+    var T=H(it.a),k=clampK(it.k),c=Math.max(0,Math.round(+it.c||0)),bank=Math.max(0,Math.round(+it.x||0)),R=Math.max(0,T-c),b=Math.floor(R/k),am=[],sp=c+bank,j,hand=0,free=[];   /* x = مشتريات مؤكَّدة من رسائل البنك */
+    /* الجزء المضغوط يحتفظ بمبلغه وقت الضغط (uv)؛ حفظ قديم بلا uv يأخذ القسمة الأصلية */
+    for(j=0;j<k;j++){
+      if(it.u&&it.u[j]){var v=it.uv&&it.uv[j]>=0&&it.uv[j]!==null?Math.round(+it.uv[j]):b+(j===k-1?R-b*k:0);am.push(v);hand+=v}
+      else{am.push(0);free.push(j)}
+    }
+    sp+=hand;
+    /* الأجزاء غير المضغوطة تقتسم ما بقي فعلاً بعد المضغوط ومشتريات البنك، فمجموعها يساوي المتبقي دائماً */
+    var rem=Math.max(0,T-sp),n=free.length,fb=n?Math.floor(rem/n):0;
+    for(j=0;j<n;j++)am[free[j]]=fb+(j===n-1?rem-fb*n:0);
     return {am:am,spent:sp,total:T,avail:Math.max(0,T-sp)};
   }
   function normalize(s){
@@ -584,6 +592,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       x.u=(Array.isArray(x.u)?x.u:[]).slice(0,x.k).map(function(b){return b===true||b===1||b==="true"});
       x.c=Math.max(0,Math.round(+x.c||0));
       x.x=Math.max(0,Math.round(+x.x||0));
+      if(Array.isArray(x.uv))x.uv=x.uv.slice(0,x.k).map(function(v,j){return x.u[j]&&v!==null&&isFinite(+v)&&+v>=0?Math.round(+v):null});else delete x.uv;
     });
     s.seq=Math.max(0,Math.round(+s.seq||0));
     s.split.forEach(function(x){if(!x.id)x.id="a"+(++s.seq)});
@@ -660,7 +669,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     s.inc.concat(s.inst,s.obl).forEach(function(x){x.p=false;delete x.pa;delete x.ln;delete x.pm;delete x.hx});
     delete s.salGot;s.salIn=0;s.salM=0;
     s.cashAdj=cashOf(s);   /* النقد في اليد ينتقل مع صاحبه */
-    s.split.concat([s.pk]).forEach(function(x){x.u=[];x.c=0;x.x=0});
+    s.split.concat([s.pk]).forEach(function(x){x.u=[];delete x.uv;x.c=0;x.x=0});
     s.tx=s.tx.filter(function(x){return !x.ok});   /* المؤكَّد أُغلق مع الشهر، وغير المؤكَّد يبقى */
     return s;
   }
@@ -1356,7 +1365,11 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       b.setAttribute("aria-pressed",on);
       b.setAttribute("aria-label","الجزء "+(j+1)+"، "+money(x)+"، "+(on?"مصروف":"متبقي"));
       b.onclick=function(){
-        function flip(){it.u[j]=!it.u[j];redraw();calc()}
+        function flip(){
+          if(it.u[j]){it.u[j]=false;if(it.uv)it.uv[j]=null}
+          else{var now=parts(it).am[j];if(!Array.isArray(it.uv))it.uv=[];it.uv[j]=now;it.u[j]=true}
+          redraw();calc();
+        }
         flip();tap();
         var als=$(boxId).querySelectorAll(".al")[index];
         var again=als&&als.querySelectorAll(".seg")[j];if(again)again.focus({preventScroll:true});
