@@ -504,6 +504,10 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     <label><input type="radio" name="auto" value="1"><span>تسجيل تلقائي</span></label>
     <label><input type="radio" name="auto" value="0"><span>بتأكيد</span></label>
   </div></fieldset>
+  <fieldset class="fs"><legend>بداية الشهر</legend><div class="modes two">
+    <label><input type="radio" name="mcal" value="0"><span>مع الراتب</span></label>
+    <label><input type="radio" name="mcal" value="1"><span>أول الشهر</span></label>
+  </div></fieldset>
   <fieldset class="fs"><legend>النسخة الاحتياطية</legend><div class="two-b">
     <button class="cancel" type="button" id="expBtn">تصدير</button><button class="cancel" type="button" id="impBtn">استيراد</button>
   </div><input id="impFile" type="file" accept=".json,application/json" hidden></fieldset>
@@ -626,6 +630,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     s.split.forEach(function(x){if(!x.id)x.id="a"+(++s.seq)});
     s.inc.concat(s.inst,s.obl).forEach(function(x){if(!x.id)x.id="i"+(++s.seq)});
     s.inst.concat(s.obl).forEach(function(x){x.late=Math.max(0,Math.round(+x.late||0));if(x.hx!==undefined)x.hx=Math.max(0,Math.round(+x.hx||0))});
+    s.mcal=!!s.mcal;   /* بداية الشهر: أول الشهر الميلادي بدل نزول الراتب */
     s.salDay=Math.min(31,Math.max(0,Math.round(+s.salDay||0)));   /* متأخر من أشهر سابقة، بالهللات */
     if(s.roll&&(typeof s.roll!=="object"||typeof s.roll.snap!=="string"))delete s.roll;
     /* جداول بلا أسماء موروثة: مرسل اسمه constructor ليس موثوقاً، وتاجر بهذا الاسم لا يعطّل شيئاً */
@@ -1207,11 +1212,21 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var age=daysBetween(s.start,tx.d),sal=H(s.salary);
     var odd=!tx.sal||!!tx.doubt||!(sal>0)||tx.a<sal*0.9||tx.a>sal*1.1;   /* بلا كلمة «راتب»، أو مشكوك فيه، أو أبعد من عُشر الراتب المعتاد */
     if(tx.noRoll)return odd?"wait":"add";
+    if(s.mcal)return odd||(s.salIn>0&&!(s.salM>0))?"wait":"add";   /* الشهر يبدأ بالتقويم: الراتب دخل فقط */
     if(age<20)return odd||(s.salIn>0&&!(s.salM>0))?"wait":"add";   /* إيداع ثانٍ قبل عشرين يوماً: دفعة ثانية أو مكافأة، أو رسالة مزيّفة */
     if(odd)return "ask";
     if(tx.from&&s.salFrom&&tx.from!==s.salFrom)return "ask"; /* مرسل غير مرسل الراتب السابق */
     if(s.salDay&&dayGap(s.salDay,+String(tx.d).slice(8,10))>4)return "ask";   /* بعيد عن يوم الراتب المعتاد: قد يكون مكافأة */
     return "roll";
+  }
+  /* بداية الشهر بالتقويم: عند أول فتح في شهر ميلادي جديد يُقفل السابق بآخر يوم منه، وعمليات الشهر الجديد تنتقل إليه */
+  function calRoll(s,today){
+    var ym=String(today).slice(0,7);
+    if(!s.mcal||!(ym>String(s.start).slice(0,7))||s.noAuto===s.start)return false;
+    var first=ym+"-01",last=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-1,0)).toISOString().slice(0,10);
+    if(!rollMonth(s,null,last,false))return false;
+    s.start=first;s.roll.at=first;
+    return true;
   }
   /* بدء شهر جديد من لحظة الراتب. ما بعده ينتقل إلى الشهر الجديد، وما قبله (ولو في اليوم نفسه) يبقى في القديم. تُحفظ نسخة للتراجع */
   function rollMonth(s,tx,date,manual){
@@ -1429,6 +1444,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   if(window.matchMedia)try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",applyUI)}catch(e){}
   var look=$("look");
   look.querySelectorAll("input").forEach(function(i){
+    if(i.name==="mcal"){i.onchange=function(){state.mcal=i.value==="1";delete state.noAuto;save();monthLabel();if(autoMonth())drawAll()};return}
     i.checked=ui[i.name]===i.value;
     i.onchange=function(){ui[i.name]=i.value;applyUI()};
   });
@@ -1559,7 +1575,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     st.setAttribute("aria-pressed",got);st.setAttribute("aria-label",(got?"مستلَم":"غير مستلَم")+": الراتب الشهري");
     st.onclick=function(){
       if(!sal){editSalary();return}
-      if(periodAge()>=20&&!(state.salIn>0&&linked(state,"salary")&&daysBetween(state.salGot||state.start,today())<20)){startMonth(true);return}   /* مضى عشرون يوماً: هذا راتب الشهر الجديد، يبدأ به بلا سؤال؛ والبطاقة والتراجع يغطيان الخطأ */
+      if(!state.mcal&&periodAge()>=20&&!(state.salIn>0&&linked(state,"salary")&&daysBetween(state.salGot||state.start,today())<20)){startMonth(true);return}   /* مضى عشرون يوماً: هذا راتب الشهر الجديد، يبدأ به بلا سؤال؛ والبطاقة والتراجع يغطيان الخطأ */
       if(linked(state,"salary")){toast("الراتب مسجَّل من عملية بنكية. عدّله من العمليات.");return}
       if(state.salM>0&&state.roll&&state.roll.at===state.start&&periodAge()<7&&periodAge()>0){toast("راتب هذا الشهر مسجَّل");return}   /* أجاب «نزل الراتب» قبل أيام: العلامة لا تزيله */
       function flip(){if(linked(state,"salary"))return;if(state.salIn>0){state.salIn=0;state.salM=0;delete state.salGot}else{state.salIn=H(state.salary);state.salM=state.salIn;state.salGot=today()}drawAll()}
@@ -2151,6 +2167,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   $("rollUndo2").onclick=function(){closeDlg($("log"));undoMonth()};
   /* خمسة وثلاثون يوماً بلا راتب: يبدأ الشهر وحده، والراتب إن وصل بعدها يُضاف إليه */
   function autoMonth(){
+    if(state.mcal)return calRoll(state,today());
     /* يُحسب من آخر راتب إن وُجد، ولا يبدأ وهناك عمليات بانتظار التأكيد (قد تسدِّد بنداً)، ولا بعد تراجع المستخدم عنه */
     var base=state.salGot&&String(state.salGot)>String(state.start)?state.salGot:state.start;
     if(daysBetween(base,today())<35||state.noAuto===state.start||state.tx.some(function(x){return !x.ok&&(x.sal||x.t==="bill"||x.t==="out")&&daysBetween(x.d,today())<=45}))return false;
@@ -2244,7 +2261,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     $("month").textContent="منذ "+dayLabel(state.start,String(state.start).slice(0,4)!==today().slice(0,4));
     var fromSal=!!state.salGot&&String(state.salGot)>String(state.start);
     if(fromSal)n=Math.max(0,daysBetween(state.salGot,today()));   /* يُحسب من يوم الراتب */
-    late.hidden=n<(smsGranted()?33:29)||!(state.salIn>0);   /* قرب موعد الراتب التالي؛ ومع قراءة الرسائل تُمهَل لتبدأ وحدها */
+    late.hidden=state.mcal||n<(smsGranted()?33:29)||!(state.salIn>0);   /* قرب موعد الراتب التالي؛ ومع قراءة الرسائل تُمهَل لتبدأ وحدها */
     if(!late.hidden)late.textContent="مضى "+daysWord(n)+(fromSal?" على آخر راتب":" على بداية هذا الشهر")+". نزل راتب الشهر الجديد؟";
   }
   function calc(){
@@ -2299,6 +2316,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   mb.onclick=function(){window.scrollTo({top:0,behavior:reduce?"auto":"smooth"})};
 
   document.addEventListener("visibilitychange",function(){if(!document.hidden){monthLabel();pullSms();if(autoMonth())drawAll()}});
+  look.querySelectorAll('input[name="mcal"]').forEach(function(i){i.checked=(state.mcal?"1":"0")===i.value});
   sweep();drawAll();pullSms();if(autoMonth())drawAll();
   /* يعمل بدون إنترنت عند فتحه من رابط */
   if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
