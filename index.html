@@ -281,6 +281,9 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
 .cols button:hover i,.cols button:focus-visible i,.cols .on i{opacity:1}
 .colx{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--muted);font-size:.76rem}
 .colx.few{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;padding:0 8px;text-align:center}
+#shF.view .fld input{pointer-events:none}
+#shF.view .step button,#shF.view #shD,#shF.view .pri[type=submit],#shF.view #fLB,#shF:not(.view) #shEd{display:none}
+.vnote{margin:-4px 0 14px;color:var(--muted);font-size:.84rem}
 .msgs{margin:2px 0 16px}.msgs h4{font-size:.8rem;font-weight:500;color:var(--muted);margin:0 0 6px}
 .msg{background:var(--field);border-radius:14px;padding:10px 12px;margin:0 0 8px}
 .msg b{display:block;font-weight:500;font-size:.8rem;color:var(--muted);margin-bottom:4px}
@@ -431,8 +434,9 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     <label class="fld" id="fA"><span>المبلغ</span><div class="money"><input id="shA" type="text" inputmode="decimal" autocomplete="off" placeholder="0" enterkeyhint="done"><em>ر.س</em></div></label>
     <div class="kr" id="fK"><span>عدد الأجزاء</span><div class="step"><button type="button" id="kDn" aria-label="تقليل الأجزاء">−</button><b id="kV" aria-live="polite"></b><button type="button" id="kUp" aria-label="زيادة الأجزاء">+</button></div></div>
     <div class="kr" id="fL" hidden><span class="od" id="fLT"></span><button class="addb" type="button" id="fLB">إسقاط المتأخر</button></div>
+    <p class="vnote" id="shI" hidden></p>
     <div class="msgs" id="shM" hidden></div>
-    <div class="acts"><button class="del" type="button" id="shD">حذف</button><button class="pri" type="submit">حفظ</button></div>
+    <div class="acts"><button class="del" type="button" id="shD">حذف</button><button class="pri" type="submit">حفظ</button><button class="pri" type="button" id="shEd">تعديل</button></div>
   </form>
 </dialog>
 
@@ -2144,11 +2148,24 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     $("shD").hidden=!o.onDelete;
     $("fL").hidden=!o.late;$("fLT").textContent=o.lateText||"";
     showMsgs($("shM"),o.msgs||[],"رسائل السداد");
+    $("shI").textContent=o.note||"";$("shI").hidden=!o.note;
     clearErr();
+    /* بند موجود يُفتح للعرض: لا حقل نشط ولا لوحة مفاتيح. «تعديل» يفتح الحقول */
+    var view=!o.edit;
+    $("shF").classList.toggle("view",view);$("shN").readOnly=$("shA").readOnly=view;
+    if(view){$("shT").textContent=o.vt||o.title;$("shA").value=fmt(H(o.amount))}
     openDlg(dlg);
+    if(view)$("shEd").focus();else editFocus(o);
+  }
+  function editFocus(o){
     var first=o.name===undefined||o.name?$("shA"):$("shN");
     first.focus();if(first===$("shA"))try{first.select()}catch(e){}
   }
+  $("shEd").onclick=function(){
+    if(!ctx)return;
+    $("shF").classList.remove("view");$("shN").readOnly=$("shA").readOnly=false;
+    $("shT").textContent=ctx.title;$("shA").value=clean(ctx.amount);editFocus(ctx);
+  };
   dlg.addEventListener("close",function(){ctx=null});
   $("kDn").onclick=function(){setK(kVal-1)};$("kUp").onclick=function(){setK(kVal+1)};
   $("shA").oninput=function(){var c=clean(this.value);if(c!==this.value)this.value=c;clearErr()};
@@ -2176,7 +2193,9 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   }
   function editItem(name,i){
     var it=i<0?null:state[name][i],sp=name==="split";
-    openSheet({title:WORD[name][it?1:0],name:it?it.n||"":"",amount:it?it.a:"",k:sp?(it?it.k:4):undefined,need:true,msgs:it?txOf(sp?it.id:(name==="inc"?"inc:":"item:")+it.id):[],
+    var ms=it?txOf(sp?it.id:(name==="inc"?"inc:":"item:")+it.id):[];
+    openSheet({title:WORD[name][it?1:0],vt:it?it.n||WORD[name][1]:"",edit:!it,name:it?it.n||"":"",amount:it?it.a:"",k:sp?(it?it.k:4):undefined,need:true,msgs:ms,
+      note:!it||ms.length||name==="inc"?"":sp?"لا عمليات مسجَّلة هذا الشهر":it.p?"سُدِّد يدوياً، بلا رسالة بنك":"غير مسدَّد",
       late:it&&!sp&&name!=="inc"&&it.late>0&&(!it.p||lateOut(it,true)>0)?function(){var was=it.late;it.late=0;drawAll();toast("أُسقط المتأخر "+money(was),function(){it.late=was;drawAll()})}:null,
       lateText:it&&it.late>0?"متأخر من أشهر سابقة: "+money(it.late)+". إسقاطه لا يخصم شيئاً.":"",
       onSave:function(v){
