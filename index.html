@@ -2321,7 +2321,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       var row=logRow("من "+bankAr(m.f)+" إلى "+bankAr(m.t),dayLabel(m.d),fmt(m.a));
       if(m.x){
         var bk=el("button","addb");bk.type="button";bk.textContent="إعادة";bk.setAttribute("aria-label","إعادة إلى العمليات: "+fmt(m.a));
-        bk.onclick=function(){var tx=reopenMove(state,m);if(!tx)return;tap();drawAll();toast("أُعيدت إلى العمليات",function(){if(state.tx.indexOf(tx)>-1)applyTx(state,tx,"own");drawAll()})};
+        bk.onclick=function(){var tx=reopenMove(state,m);if(!tx)return;tap();drawAll();toast("أُعيدت إلى العمليات",function(){if(state.tx.indexOf(tx)>-1&&!tx.ok)applyTx(state,tx,"own");drawAll()})};
         row.appendChild(bk);
       }
       bm.appendChild(row);
