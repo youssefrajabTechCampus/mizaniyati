@@ -414,6 +414,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     <section id="dDebS" hidden><div class="head"><h2>المتبقي من التمويل</h2><span class="n" id="dDebT"></span></div><div class="list padx" id="dDeb"></div><p class="bnote" id="dDebN" style="margin-top:6px"></p></section>
     <section><div class="head"><h2>الإنفاق اليومي</h2><span class="n cap" id="dDayCap" aria-live="polite"></span></div><div class="list pad" id="dDays"></div></section>
     <section><div class="head"><h2>المصروف حسب الشهر</h2><span class="n cap" id="dMonCap" aria-live="polite"></span></div><div class="list pad" id="dMonths"></div></section>
+    <section><div class="head"><h2>ملاحظات</h2></div><div class="list pad" id="dTips"></div></section>
     <details class="more"><summary>المزيد</summary>
     <section id="dMovS" hidden><div class="head"><h2>تحويلات بين حساباتك</h2></div><div class="list padx" id="dMoves"></div></section>
     <section id="dLenS" hidden><div class="head"><h2>سلف عند الغير</h2></div><div class="list padx" id="dLen"></div></section>
@@ -422,7 +423,6 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     <section><div class="head"><h2>العمليات حسب النوع</h2></div><div class="list pad" id="dKinds"></div></section>
     <section><div class="head"><h2>أكثر الجهات</h2></div><div class="list padx" id="dShops"></div></section>
     <section id="dRecS" hidden><div class="head"><h2>مدفوعات متكررة</h2></div><div class="list" id="dRecur"></div></section>
-    <section><div class="head"><h2>ملاحظات</h2></div><div class="list pad" id="dTips"></div></section>
     </details>
   </div>
 </main>
@@ -739,7 +739,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   /* FIX F1: إشعار فاتورة صادرة أو مستحقة أو تذكير ليس سداداً؛ FIX F7: إعلان */
   var NOTICE=/[إا]لغاء حجز|استرجاع نقدي لك|بمحفظتك|في حسابك في مرسول|محفظة التوصيل|صالح لمدة|ينتهي (?:اليوم|خلال)|استحقاق قسط|المتأخرات|صدرت|صدور|إصدار|اصدار|فاتورة جديدة|تاريخ الاستحقاق|مستحقة|is due|due (?:on|date)|now available|reminder|تذكير|آخر موعد|عروض|عرض خاص|خصم يصل|استمتع|will be returned|has been refunded|سيتم (?:استرجاع|استرداد|إيداع)|في حسابك البنكي|(?:^|\s)تبقى\s|موعد سداد|ادفع الآن|pay (?:now|before)|bill amount|معلق|بانتظار التسوية|اربح|order confirmed|for order|لطلب|دفعتك|^\s*حساب المواطن\s*:|إيداع الدفعة|statement|ملخص|طلب تحويل|سيتم تنفيذ|will run|under review|advance|approved|الموافقة|حد الشراء|حد (?:ال)?سحب|limit|كشف حساب|نقاط مكافأة|(?:^|\s)\d+ نقطة|points|اكسب|(?:^|\s)earn|^\s*(?:tabby|tamara|تمارا|تابي|spotify|mobily|موبايلي|stc(?! ?(?:bank|pay))|zain|زين|netflix|apple|noon|نون|amazon|أمازون|jarir|جرير|salla|سلة|zid|زد|hungerstation|jahez|keeta|careem|uber|shein|temu)\s*[:\-]|will execute|will be executed|will be credited|سيودع|سيُودع|withdraw up to|احصل على/i;   /* R3-F1 */   /* R2-F1 */
   /* نقل المال بين حسابات صاحبه ليس دخلاً ولا مصروفاً — FIX F3/F4: إيداع نقدي وسداد البطاقة بالإنجليزية */
-  var OWN=/حسابك لدى|بطاقة ائتمانية تسديد|تسديد (?:ال)?بطاقة|[إاأ]يداع\s*:?\s*صراف|[إاأ]يداع من بطاقة|سحب من بطاقة ائتماني|تحويل بنكي|^\s*تحويل\s*\n\s*(?:الى|إلى)\s*:|wallet load|investment funding|account check|card verification|شحن المحفظة|تمويل محفظة|التحقق من البطاقة|إضافة [أا]موال|تغذية محفظة|account funding|between your accounts|بين حساباتك|سداد بطاقة|شحن محفظة|top.?up|إيداع نقدي|ايداع نقدي|cash deposit|credit card (?:re)?payment|payment received for your credit card|من حسابك في بنك آخر|من حساب التوفير|سداد (?:فاتورة |مستحقات |مديونية )?(?:ال)?بطاق|سداد (?:ال)?ائتمان/i;
+  var OWN=/(?:^|\n)\s*(?:من|[إا]لى|from|to)\s*:?\s*(?:حسابك لدى|حسابي في|your account|own account)|بطاقة ائتمانية تسديد|تسديد (?:ال)?بطاقة|[إاأ]يداع\s*:?\s*صراف|[إاأ]يداع من بطاقة|سحب من بطاقة ائتماني|تحويل بنكي|^\s*تحويل\s*\n\s*(?:الى|إلى)\s*:|wallet load|investment funding|account check|card verification|شحن المحفظة|تمويل محفظة|التحقق من البطاقة|إضافة [أا]موال|تغذية محفظة|account funding|between your accounts|بين حساباتك|سداد بطاقة|شحن محفظة|top.?up|إيداع نقدي|ايداع نقدي|cash deposit|credit card (?:re)?payment|payment received for your credit card|من حسابك في بنك آخر|من حساب التوفير|سداد (?:فاتورة |مستحقات |مديونية )?(?:ال)?بطاق|سداد (?:ال)?ائتمان/i;
   var T_IN=/حوالة محلية\s+من\s*:|مستحقات أخرى من صاحب العمل|وارد|إيداع|ايداع|راتب|incoming|deposit|credited|salary|payroll|استلام|استلمت|received|وصلتك|[أا]رسل لك|إلى حسابك من/i;   /* R2-F3 */   /* FIX F10 */
   var T_OUT=/international transfer|صادر|outgoing|transfer to|[أا]مر مستديم|standing order|تم تحويل|تحويل إلى|حوالة دولية|outward|remittance|تحويل محلي|fund transfer|حوالة سريعة|دفع إلى|[إا]رسال|sent/i;   /* R2-F4 */   /* FIX F9 */
   var T_BILL=/سداد فاتورة|سداد فواتير|فاتورة|مدفوعات|bill|payment|خصم قسط|قسط تمويل|استقطاع|instal+ment|^سداد(?:\s|$)|سداد رسوم|دفع مخالف|دفع رسوم|recharge|شحن رصيد|قسط شهري/i;   /* R2-F5 */   /* FIX F17 */
@@ -762,7 +762,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   };
   var NONAME={buy:"عملية شراء","in":"حوالة واردة",out:"حوالة صادرة",bill:"سداد فاتورة",cash:"سحب نقدي"};
   /* شك: ما يدل على أن العملية لم تتم، أو ستتم لاحقاً، أو أنها عرض أو سؤال. رسالة فيها شك لا تُسجَّل وحدها أبداً */
-  var DOUBT=/سي[ُ]?خصم|سوف يخصم|will be (?:debited|deducted)|نسخة|مكرر|duplicate|generated|tomorrow|\bcopy\b|resent|prize|click|https?:|savings account|investment|محجوز|للتحقق|لم تخرج|نسخة من|إشعار سابق|اشعار سابق|جائزة|اضغط|الرابط|[أاُ]+عيدت|استثمار|حسابك في (?:بنك|مصرف|stc)|حساب التوفير|fail|declin|unsuccess|not (?:completed|dispensed|approved|processed)|could ?n[o']t|unable|pending|attempt|blocked|cancel|revers|will be|up to|offer|instal|eligible|not success|incomplete|denied|error|expired|dispute|not authori|no cash|returned|processing|expected|hold|void|timed? ?out|refus|suspicio|flag|delay|retract|not taken|posted|receipt|from SAR|\?|؟|فشل|تعذ|لم يتم|لم تتم|لم يكتمل|لم تكتمل|غير ناجح|غير مكتمل|مرفوض|رفض|لغاء|ملغ|معلق|معلّق|قيد |محاول|سيتم|سوف|سيودع|ستودع|غداً|غدا |حتى |عرض|قسّط|قسط |تقسيط|مؤهل|لم تنجح|لم ينجح|لم يُصرف|لم يصرف|متوقف|إيقاف|ايقاف|اشتباه|معطّل|معطل|سيُعاد|سيعاد|رُدّ|تأخر|تأخير|بعد العيد|جاهز|تحت المراجعة|قيده|تم قيد/i;
+  var SOFT=/نسخة|مكرر|duplicate|\bcopy\b/i;   /* كلمات قد تكون في اسم متجر: تُفحص خارج اسم التاجر فقط */
+  var DOUBT=/موعد الخصم|[إا]عادة [إا]رسال|\(م[ُ]?عاد\)|[إا]شعار ثان|للعملية نفسها|[أاُ]+عيد المبلغ|not collected|بعد اعتماد|awaiting|settlement|سي[ُ]?خصم|سوف يخصم|will be (?:debited|deducted)|generated|tomorrow|resent|prize|click|https?:|savings account|investment|محجوز|للتحقق|لم تخرج|نسخة من|إشعار سابق|اشعار سابق|جائزة|اضغط|الرابط|[أاُ]+عيدت|استثمار|حسابك في (?:بنك|مصرف|stc)|حساب التوفير|fail|declin|unsuccess|not (?:completed|dispensed|approved|processed)|could ?n[o']t|unable|pending|attempt|blocked|cancel|revers|will be|up to|offer|instal|eligible|not success|incomplete|denied|error|expired|dispute|not authori|no cash|returned|processing|expected|hold|void|timed? ?out|refus|suspicio|flag|delay|retract|not taken|posted|receipt|from SAR|\?|؟|فشل|تعذ|لم يتم|لم تتم|لم يكتمل|لم تكتمل|غير ناجح|غير مكتمل|مرفوض|رفض|لغاء|ملغ|معلق|معلّق|قيد |محاول|سيتم|سوف|سيودع|ستودع|غداً|غدا |حتى |عرض|قسّط|قسط |تقسيط|مؤهل|لم تنجح|لم ينجح|لم يُصرف|لم يصرف|متوقف|إيقاف|ايقاف|اشتباه|معطّل|معطل|سيُعاد|سيعاد|رُدّ|تأخر|تأخير|بعد العيد|جاهز|تحت المراجعة|قيده|تم قيد/i;
   /* شكل معروف: رسالة تُسجَّل وحدها فقط إن كانت متعددة الأسطر، وسطرها الأول عنوان عملية معروف، وكل سطر بعده حقل معروف
      (مبلغ، تاجر، بطاقة، تاريخ، رصيد فيه رقم…). أي سطر حر (حالة، ملاحظة، مرجع، سعر، عرض) يجعلها تنتظر التأكيد */
   var S_HEAD=/^(?:[^:\n]{2,20}:\s*)?(?:عملية\s+|خصم\s+|حوالة واردة\s+)?(?:[إا]يداع رواتب|شراء|purchase|pos|سحب|atm|cash|راتب|إيداع راتب|ايداع راتب|salary|payroll|local|international|online|apple pay|e-?commerce|debit card|card)(?:[\s\-]+(?:عبر|نقاط|نقطة|البيع|بيع|إنترنت|انترنت|الإنترنت|الانترنت|إلكتروني|أونلاين|محلي|دولي|دولية|مدى|apple|pay|pos|purchase|online|local|international|internet|withdrawal|cash|نقدي|صراف|آلي|راتب|credit|deposit|\(mada\)|mada|visa|فيزا|ابل|باي|شهري|via|بالبطاقة|الائتمانية|ائتمانية|بدون|بطاقة|من|جهاز|الراجحي|الصراف|الآلي|خصم|مدىapple|بالعملة|الأجنبية|transfer|wps|for|dec))*\s*$/i;
@@ -846,6 +847,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(ref)r.ref=true;
 /* كلمة شك (bad) أو شكل غير معروف: تنتظر التأكيد. كلمة الشك تستثنيها أيضاً من «تأكيد الكل» */
     if(DOUBT.test(String(text).replace(/خصم قسط|قسط تمويل|مبلغ القسط|القسط/g," ")))r.bad=true;
+    /* اسم التاجر لا يُفحص بهذه الكلمات: «مركز النسخة الذهبية» متجر، لا نسخة من إشعار */
+    if(SOFT.test(r.m&&String(r.m).length>=3?String(text).split(String(r.m)).join(" "):String(text)))r.bad=true;
     if(r.t==="bill"&&/قسط/.test(text)){   /* «المبلغ المتبقي» في رسالة قسط التمويل: باقي التمويل، لا باقي القسط */
       var rm=/المبلغ المتبقي(?!\s*من القسط)\s*:?\s*(?:SAR|SR|ر\.?\s?س|ريال)?\s*([\d,]+(?:\.\d+)?)/i.exec(latin(String(text)));
       if(rm){var rv=Math.round(parseFloat(rm[1].replace(/,/g,""))*100);if(rv>=0)r.rem=rv>0?rv:-1}   /* -1: آخر قسط، المتبقي صفر */
@@ -972,8 +975,9 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   /* التسجيل التلقائي الكامل (طلب المالك): كل عملية من مرسل معروف تُسجَّل وحدها على وجهتها المقترحة.
      ينتظر فقط: رسالة تقول إن العملية لم تتم، ومبلغ أكبر من الراتب كله، وما يشبه الراتب بلا كلمة «راتب»، وبدء الشهر المشكوك فيه */
   function autoGo(s,tx,pl){
+    if(tx.bad)return false;                                  /* رسالة تقول إن العملية لم تتم أو لم تحن: تنتظر دائماً */
     if(pl.sure)return true;
-    if(tx.bad||!(tx.a>0)||pl.guess)return false;             /* وجهة خُمِّنت بالمبلغ وحده تنتظر ضغطة */
+    if(!(tx.a>0)||pl.guess)return false;             /* وجهة خُمِّنت بالمبلغ وحده تنتظر ضغطة */
     if(pl.k==="salary"||(tx.t==="in"&&isSalary(s,tx)))return false;
     var sal=H(s.salary),one=sal>0?sal/2:500000,all=sal>0?sal:1000000,m=0,inn=tx.t==="in";
     if(tx.a>one)return false;                                /* عملية أكبر من نصف الراتب تنتظر */
@@ -1098,10 +1102,19 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   }
   function noteDebt(s,r){
     if(!r.rem||r.bad)return;
-    var dk0=(merchantKey(r.m)||"loan")+"|"+(r.from||"");
-    if(r.rem<0){if(s.debt[dk0]&&String(s.debt[dk0].d)<=String(r.d))delete s.debt[dk0];return}
-    {var dk=(merchantKey(r.m)||"loan")+"|"+(r.from||""),od=s.debt[dk];   /* تمويل لكل بنك؛ وخصم صغير (غرامة أو جزء قسط) لا يغيّر قيمة القسط */
-      if(!od||String(od.d)<=String(r.d))s.debt[dk]={n:r.m||"تمويل",f:r.from||"",rem:r.rem,a:od&&r.a<od.a?od.a:r.a,d:r.d}}
+    /* لكل تمويل سطره: رسالة تتبع تمويلاً إذا نقص متبقيه بما لا يزيد على ثلاثة أقساط؛ غير ذلك تمويل آخر في البنك نفسه */
+    var base=(merchantKey(r.m)||"loan")+"|"+(r.from||""),keys=Object.keys(s.debt).filter(function(k){return k===base||k.indexOf(base+"#")===0}),i,o;
+    if(r.rem<0){   /* آخر قسط: يُقفل التمويل الذي بقي منه قسط أو نحوه */
+      for(i=0;i<keys.length;i++){o=s.debt[keys[i]];if(String(o.d)<=String(r.d)&&o.rem<=o.a*1.5&&o.rem<=r.a*1.5){delete s.debt[keys[i]];return}}
+      return;
+    }
+    for(i=0;i<keys.length;i++){
+      o=s.debt[keys[i]];var step=Math.max(o.a,r.a)*3;
+      if(r.rem<=o.rem&&o.rem-r.rem<=step){if(String(o.d)<=String(r.d))s.debt[keys[i]]={n:r.m||"تمويل",f:r.from||"",rem:r.rem,a:r.a<o.a?o.a:r.a,d:r.d};return}
+      if(r.rem>o.rem&&r.rem-o.rem<=step&&String(r.d)<=String(o.d))return;   /* رسالة أقدم للتمويل نفسه */
+    }
+    var k=base,n=1;while(s.debt[k])k=base+"#"+(++n);
+    s.debt[k]={n:r.m||"تمويل",f:r.from||"",rem:r.rem,a:r.a,d:r.d};
   }
   /* ربط عملية ببند: البند المعلَّم يدوياً لا يُخصم مرة ثانية، والسداد الثاني يُضاف إلى الأول */
   function link(it,a,maxCut){
@@ -1329,7 +1342,12 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       delete x.hu;   /* شراء حلّ محل جزء مضغوط ثم انتقل للشهر الجديد: الجزء لا يعود مضغوطاً في القديم، وإلا حُسب مرتين */
       unapplyTx(s,x);
       /* القسط المنقول كان سداد الشهر القديم الوحيد: الفرق إزاحة شهر في الحساب، لا قسط فائت، فلا يُرحَّل متأخراً */
-      if(m[2]&&f&&!f.it.p)gap.push([f.it.id,Math.max(0,Math.round(+f.it.late||0))]);
+      /* يُقبل ذلك مرة واحدة لكل قسط (أول إزاحة)، أو حين دُفع القسط مرتين في الشهر الأسبق (راتب تأخر). غير ذلك قسط فائت فعلاً */
+      if(m[2]&&f){
+        var pv=s.hist[s.hist.length-1],pi=null;if(pv&&pv.items)pv.items.forEach(function(q){if(q.id===f.it.id)pi=q});
+        var fair=!f.it.sh||(pi&&pi.p>=2*H(f.it.a)-1);f.it.sh=1;
+        if(fair&&!f.it.p)gap.push([f.it.id,Math.max(0,Math.round(+f.it.late||0))]);
+      }
     });
     closeMonth(s,date);
     gap.forEach(function(g){var f=findItem(s,g[0]);if(f&&f.it.late>g[1])f.it.late=g[1]});
@@ -2130,7 +2148,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var br=$("dRecur");br.innerHTML="";$("dRecS").hidden=!r.recur.length;
     r.recur.forEach(function(x){
       var row=el("div","txon"),tx2=el("span","tx"),nb=el("b"),sm=el("small"),go=el("button","addb");
-      nb.textContent=x.m;sm.textContent=x.n+" أشهر · نحو "+fmt(x.a)+" شهرياً";tx2.appendChild(nb);tx2.appendChild(sm);
+      nb.textContent=x.m;sm.textContent=(x.n===2?"شهران":x.n+(x.n<=10?" أشهر":" شهراً"))+" · نحو "+fmt(x.a)+" شهرياً";tx2.appendChild(nb);tx2.appendChild(sm);
       go.type="button";go.textContent="إضافة كالتزام";
       go.onclick=function(){
         var it={id:"i"+(++state.seq),n:x.m,a:x.a/100};
