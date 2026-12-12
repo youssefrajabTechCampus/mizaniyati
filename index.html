@@ -156,6 +156,7 @@ h2{font-weight:500;font-size:1.02rem;line-height:1.5;margin:0}
 .buy.none{align-items:flex-start;flex:1;padding:0 14px}
 .alm{height:4px;border-radius:4px;background:var(--field);margin:10px 14px 0;overflow:hidden}
 .alm i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.alm.warn i{background:#C98A2B}
 .alm.over i{background:var(--neg)}
 .alf{display:flex;justify-content:space-between;gap:12px;padding:8px 14px 0;font-size:.82rem;color:var(--muted)}
 .alf b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;display:inline-block}
@@ -546,11 +547,10 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   <fieldset class="fs"><legend>بداية الشهر</legend><div class="modes two">
     <label><input type="radio" name="mcal" value="0"><span>مع الراتب</span></label>
     <label><input type="radio" name="mcal" value="1"><span>أول الشهر</span></label>
-  </div></fieldset>
+  </div><button class="cancel wideb" type="button" id="nmBtn" style="margin-top:10px">بدء شهر جديد الآن</button></fieldset>
   <fieldset class="fs"><legend>النسخة الاحتياطية</legend><div class="two-b">
     <button class="cancel" type="button" id="expBtn">تصدير</button><button class="cancel" type="button" id="impBtn">استيراد</button>
   </div><input id="impFile" type="file" accept=".json,application/json" hidden></fieldset>
-  <fieldset class="fs"><legend>الشهر</legend><button class="cancel wideb" type="button" id="nmBtn">بدء شهر جديد الآن</button></fieldset>
 </dialog>
 
 <script>
@@ -666,11 +666,15 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       if(Array.isArray(x.uv))x.uv=x.uv.slice(0,x.k).map(function(v,j){return x.u[j]&&v!==null&&isFinite(+v)&&+v>=0?Math.round(+v):null});else delete x.uv;
       if(Array.isArray(x.ud))x.ud=x.ud.slice(0,x.k).map(function(v,j){return x.u[j]&&/^\d{4}-\d\d-\d\d$/.test(String(v))?String(v):null});else delete x.ud;
     });
+    /* نص الرسالة لا يبقى بلا نهاية: عملية منتظرة منذ 45 يوماً تفقد نصها، ورسالة غير مصنَّفة منذ 60 يوماً تُحذف */
+    (function(){var n=new Date(),d45=iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()-45)),d60=iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()-60));
+      s.tx.forEach(function(x){if(x&&!x.ok&&x.b&&String(x.d||"")<d45)delete x.b});
+      s.unread=s.unread.filter(function(u){return u&&String(u.d||"9")>=d60})})();
     s.seq=Math.max(0,Math.round(+s.seq||0));
     s.split.forEach(function(x){if(!x.id)x.id="a"+(++s.seq)});
     s.inc.concat(s.inst,s.obl).forEach(function(x){if(!x.id)x.id="i"+(++s.seq)});
     s.inst.concat(s.obl).forEach(function(x){x.late=Math.max(0,Math.round(+x.late||0));if(x.hx!==undefined)x.hx=Math.max(0,Math.round(+x.hx||0))});
-    (function(){var r=Object.create(null),o=s.debt&&typeof s.debt==="object"&&!Array.isArray(s.debt)?s.debt:{};Object.keys(o).forEach(function(k){var v=o[k];if(v&&isFinite(+v.rem)&&+v.rem>0&&+v.rem<1e12&&isFinite(+v.a)&&+v.a>0&&+v.a<1e12)r[k]={n:String(v.n||"تمويل"),f:String(v.f||""),rem:Math.round(+v.rem),a:Math.round(+v.a),d:String(v.d||"")}});s.debt=r})();
+    (function(){var r=Object.create(null),o=s.debt&&typeof s.debt==="object"&&!Array.isArray(s.debt)?s.debt:{};Object.keys(o).forEach(function(k){var v=o[k];if(v&&isFinite(+v.rem)&&+v.rem>0&&+v.rem<1e12&&isFinite(+v.a)&&+v.a>0&&+v.a<1e12)r[k]={n:String(v.n||"تمويل"),f:String(v.f||""),rem:Math.round(+v.rem),a:Math.round(+v.a),d:String(v.d||"")};if(r[k]&&isFinite(+v.la)&&+v.la>0&&+v.la<+v.a)r[k].la=Math.round(+v.la);if(r[k]&&v.q)r[k].q=1});s.debt=r})();
     s.mcal=!!s.mcal;   /* بداية الشهر: أول الشهر الميلادي بدل نزول الراتب */
     s.salDay=Math.min(31,Math.max(0,Math.round(+s.salDay||0)));   /* متأخر من أشهر سابقة، بالهللات */
     if(s.roll&&(typeof s.roll!=="object"||typeof s.roll.snap!=="string"))delete s.roll;
@@ -763,7 +767,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   /* FIX F1: إشعار فاتورة صادرة أو مستحقة أو تذكير ليس سداداً؛ FIX F7: إعلان */
   var NOTICE=/[إا]لغاء حجز|استرجاع نقدي لك|بمحفظتك|في حسابك في مرسول|محفظة التوصيل|صالح لمدة|ينتهي (?:اليوم|خلال)|استحقاق قسط|المتأخرات|صدرت|صدور|إصدار|اصدار|فاتورة جديدة|تاريخ الاستحقاق|مستحقة|is due|due (?:on|date)|now available|reminder|تذكير|آخر موعد|عروض|عرض خاص|خصم يصل|استمتع|will be returned|has been refunded|سيتم (?:استرجاع|استرداد|إيداع)|في حسابك البنكي|(?:^|\s)تبقى\s|موعد سداد|ادفع الآن|pay (?:now|before)|bill amount|معلق|بانتظار التسوية|اربح|order confirmed|for order|لطلب|دفعتك|^\s*حساب المواطن\s*:|إيداع الدفعة|statement|ملخص|طلب تحويل|سيتم تنفيذ|will run|under review|advance|approved|الموافقة|حد الشراء|حد (?:ال)?سحب|limit|كشف حساب|نقاط مكافأة|(?:^|\s)\d+ نقطة|points|اكسب|(?:^|\s)earn|^\s*(?:tabby|tamara|تمارا|تابي|spotify|mobily|موبايلي|stc(?! ?(?:bank|pay))|zain|زين|netflix|apple|noon|نون|amazon|أمازون|jarir|جرير|salla|سلة|zid|زد|hungerstation|jahez|keeta|careem|uber|shein|temu)\s*[:\-]|will execute|will be executed|will be credited|سيودع|سيُودع|withdraw up to|احصل على/i;   /* R3-F1 */   /* R2-F1 */
   /* نقل المال بين حسابات صاحبه ليس دخلاً ولا مصروفاً — FIX F3/F4: إيداع نقدي وسداد البطاقة بالإنجليزية */
-  var OWN=/(?:^|\n)\s*(?:من|[إا]لى|from|to)\s*:?\s*(?:حسابك لدى|حسابي في|your account|own account)|بطاقة ائتمانية تسديد|تسديد (?:ال)?بطاقة|[إاأ]يداع\s*:?\s*صراف|[إاأ]يداع من بطاقة|سحب من بطاقة ائتماني|تحويل بنكي|^\s*تحويل\s*\n\s*(?:الى|إلى)\s*:|wallet load|investment funding|account check|card verification|شحن المحفظة|تمويل محفظة|التحقق من البطاقة|إضافة [أا]موال|تغذية محفظة|account funding|between your accounts|بين حساباتك|سداد بطاقة|شحن محفظة|top.?up|إيداع نقدي|ايداع نقدي|cash deposit|credit card (?:re)?payment|payment received for your credit card|من حسابك في بنك آخر|من حساب التوفير|سداد (?:فاتورة |مستحقات |مديونية )?(?:ال)?بطاق|سداد (?:ال)?ائتمان/i;
+  var OWN=/(?:^|\n)[ \t]*(?:من|[إا]لى|from|to)\s*:?\s*(?:(?:نفسي|محفظتي|self)(?=[ \t]*(?:[-–:]|\n|$)|[ \t]+(?:في|لدى)[ \t])|حسابك الآخر|حسابي ال|my savings|محفظة [^\n]{0,24}الخاصة بك)|stc pay wallet|add money[ \t]*(?:\n|$)|(?:لدى|[إا]لى|to|at)[ \t]*:?[ \t]*صندوق الادخار|(?:^|\n)[ \t]*(?:من|[إا]لى|from|to)\s*:?\s*(?:حسابك لدى|حسابي في|your account|own account)|بطاقة ائتمانية تسديد|تسديد (?:ال)?بطاقة|[إاأ]يداع\s*:?\s*صراف|[إاأ]يداع من بطاقة|سحب من بطاقة ائتماني|wallet load|investment funding|account check|card verification|شحن المحفظة|تمويل محفظة|التحقق من البطاقة|إضافة [أا]موال|تغذية محفظة|account funding|between your accounts|بين حساباتك|سداد بطاقة|شحن محفظة|top.?up|إيداع نقدي|ايداع نقدي|cash deposit|credit card (?:re)?payment|payment received for your credit card|من حسابك في بنك آخر|من حساب التوفير|سداد (?:فاتورة |مستحقات |مديونية )?(?:ال)?بطاق|سداد (?:ال)?ائتمان/i;
   var T_IN=/حوالة محلية\s+من\s*:|مستحقات أخرى من صاحب العمل|وارد|إيداع|ايداع|راتب|incoming|deposit|credited|salary|payroll|استلام|استلمت|received|وصلتك|[أا]رسل لك|إلى حسابك من/i;   /* R2-F3 */   /* FIX F10 */
   var T_OUT=/international transfer|صادر|outgoing|transfer to|[أا]مر مستديم|standing order|تم تحويل|تحويل إلى|حوالة دولية|outward|remittance|تحويل محلي|fund transfer|حوالة سريعة|دفع إلى|[إا]رسال|sent/i;   /* R2-F4 */   /* FIX F9 */
   var T_BILL=/سداد فاتورة|سداد فواتير|فاتورة|مدفوعات|bill|payment|خصم قسط|قسط تمويل|استقطاع|instal+ment|^سداد(?:\s|$)|سداد رسوم|دفع مخالف|دفع رسوم|recharge|شحن رصيد|قسط شهري/i;   /* R2-F5 */   /* FIX F17 */
@@ -787,7 +791,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   var NONAME={buy:"عملية شراء","in":"حوالة واردة",out:"حوالة صادرة",bill:"سداد فاتورة",cash:"سحب نقدي"};
   /* شك: ما يدل على أن العملية لم تتم، أو ستتم لاحقاً، أو أنها عرض أو سؤال. رسالة فيها شك لا تُسجَّل وحدها أبداً */
   var SOFT=/نسخة|مكرر|duplicate|\bcopy\b/i;   /* كلمات قد تكون في اسم متجر: تُفحص خارج اسم التاجر فقط */
-  var DOUBT=/موعد الخصم|[إا]عادة [إا]رسال|\(م[ُ]?عاد\)|[إا]شعار ثان|للعملية نفسها|[أاُ]+عيد المبلغ|not collected|بعد اعتماد|awaiting|settlement|سي[ُ]?خصم|سوف يخصم|will be (?:debited|deducted)|generated|tomorrow|resent|prize|click|https?:|savings account|investment|محجوز|للتحقق|لم تخرج|نسخة من|إشعار سابق|اشعار سابق|جائزة|اضغط|الرابط|[أاُ]+عيدت|استثمار|حسابك في (?:بنك|مصرف|stc)|حساب التوفير|fail|declin|unsuccess|not (?:completed|dispensed|approved|processed)|could ?n[o']t|unable|pending|attempt|blocked|cancel|revers|will be|up to|offer|instal|eligible|not success|incomplete|denied|error|expired|dispute|not authori|no cash|returned|processing|expected|hold|void|timed? ?out|refus|suspicio|flag|delay|retract|not taken|posted|receipt|from SAR|\?|؟|فشل|تعذ|لم يتم|لم تتم|لم يكتمل|لم تكتمل|غير ناجح|غير مكتمل|مرفوض|رفض|لغاء|ملغ|معلق|معلّق|قيد |محاول|سيتم|سوف|سيودع|ستودع|غداً|غدا |حتى |عرض|قسّط|قسط |تقسيط|مؤهل|لم تنجح|لم ينجح|لم يُصرف|لم يصرف|متوقف|إيقاف|ايقاف|اشتباه|معطّل|معطل|سيُعاد|سيعاد|رُدّ|تأخر|تأخير|بعد العيد|جاهز|تحت المراجعة|قيده|تم قيد/i;
+  var DOUBT=/للمرة الثاني|مسابقة|chargeback|تكرار ل|[إا]شعار بديل|restored|rolled back|pre-?auth|مسترد|لم ت[ُ]?ستكمل|لم ت[ُ]?سحب|مجدول|scheduled|out of service|موعد الخصم|[إا]عادة [إا]رسال|\(م[ُ]?عاد\)|[إا]شعار ثان|للعملية نفسها|[أاُ]+عيد المبلغ|not collected|بعد اعتماد|awaiting|settlement|سي[ُ]?خصم|سوف يخصم|will be (?:debited|deducted)|generated|tomorrow|resent|prize|click|https?:|savings account|investment|محجوز|للتحقق|لم تخرج|نسخة من|إشعار سابق|اشعار سابق|جائزة|اضغط|الرابط|[أاُ]+عيدت|استثمار|حسابك في (?:بنك|مصرف|stc)|حساب التوفير|fail|declin|unsuccess|not (?:completed|dispensed|approved|processed)|could ?n[o']t|unable|pending|attempt|blocked|cancel|revers|will be|up to|offer|instal|eligible|not success|incomplete|denied|error|expired|dispute|not authori|no cash|returned|processing|expected|hold|void|timed? ?out|refus|suspicio|flag|delay|retract|not taken|posted|receipt|from SAR|\?|؟|فشل|تعذ|لم يتم|لم تتم|لم يكتمل|لم تكتمل|غير ناجح|غير مكتمل|مرفوض|رفض|لغاء|ملغ|معلق|معلّق|قيد |محاول|سيتم|سوف|سيودع|ستودع|غداً|غدا |حتى |عرض|قسّط|قسط |تقسيط|مؤهل|لم تنجح|لم ينجح|لم يُصرف|لم يصرف|متوقف|إيقاف|ايقاف|اشتباه|معطّل|معطل|سيُعاد|سيعاد|رُدّ|تأخر|تأخير|بعد العيد|جاهز|تحت المراجعة|قيده|تم قيد/i;
   /* شكل معروف: رسالة تُسجَّل وحدها فقط إن كانت متعددة الأسطر، وسطرها الأول عنوان عملية معروف، وكل سطر بعده حقل معروف
      (مبلغ، تاجر، بطاقة، تاريخ، رصيد فيه رقم…). أي سطر حر (حالة، ملاحظة، مرجع، سعر، عرض) يجعلها تنتظر التأكيد */
   var S_HEAD=/^(?:[^:\n]{2,20}:\s*)?(?:عملية\s+|خصم\s+|حوالة واردة\s+)?(?:[إا]يداع رواتب|شراء|purchase|pos|سحب|atm|cash|راتب|إيداع راتب|ايداع راتب|salary|payroll|local|international|online|apple pay|e-?commerce|debit card|card)(?:[\s\-]+(?:عبر|نقاط|نقطة|البيع|بيع|إنترنت|انترنت|الإنترنت|الانترنت|إلكتروني|أونلاين|محلي|دولي|دولية|مدى|apple|pay|pos|purchase|online|local|international|internet|withdrawal|cash|نقدي|صراف|آلي|راتب|credit|deposit|\(mada\)|mada|visa|فيزا|ابل|باي|شهري|via|بالبطاقة|الائتمانية|ائتمانية|بدون|بطاقة|من|جهاز|الراجحي|الصراف|الآلي|خصم|مدىapple|بالعملة|الأجنبية|transfer|wps|for|dec))*\s*$/i;
@@ -811,20 +815,54 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     }
     return true;
   }
+  /* سطر زائد: حقل بعنوان غير معروف (الحالة، مرجع، ملاحظة، Type…) أو كلام حر بعد الحقول، أو مبلغ بإشارة أو بين قوسين. رسالة فيها ذلك لا تُسجَّل وحدها */
+  function strayLine(text,why){
+    var raw=latin(text).replace(/\r/g,"");
+    if(raw.split(/\n/).filter(function(x){return x.trim()}).length<2)return false;
+    if(/(?:SAR|SR|ريال|ر\.س|:)\s*\+\s*\d|(?:SAR|SR)\s*\(\s*[\d,.]+\s*\)\s*(?:\n|$)|\d\s*(?:SAR|SR)?\s*credit\b|\d-\s*(?:ريال|SAR|SR)/i.test(raw))return true;
+    if(/(?:مصروف|مسحوب فعلي|dispensed)[^\n]*?[:\s]\s*(?:SAR|SR)?\s*0+(?:\.0+)?\s*(?:ريال|SAR|SR|ر\.س)?\s*(?:\n|$)/i.test(raw))return true;   /* صُرف صفر */
+    return !shapeLines(raw,why,true);
+  }
   function knownShape(text){
-    var raw=latin(text).replace(/\r/g,""),lines=raw.split(/\n|;/).map(function(l){return l.trim()}).filter(Boolean),i,l,free=0;
+    var raw=latin(text).replace(/\r/g,""),lines=raw.split(/\n|;/).map(function(l){return l.trim()}).filter(Boolean);
     if(raw.split(/\n/).filter(function(x){return x.trim()}).length<2)return false;   /* سطر حقيقي واحد: تنتظر */
     if(!S_HEAD.test(lines[0].replace(/[:\-]+$/,"")))return false;
+    return shapeLines(raw);
+  }
+  /* حقول الفواتير والحوالات والأقساط المعروفة، وأي حقل قيمته أرقام فقط */
+  /* حقول إضافية معروفة، كلٌّ في نوع رسالته: حقل «المستفيد» في رسالة شراء أو سحب ليس حقلاً حقيقياً */
+  var S_ANY=/^(?:رقم الفاتورة|رقم المرجع|المرجع|مرجع|ref(?:erence)?|رقم العملية|رقم العقد|رقم المشترك|رقم الحساب)\s*(?:no\.?)?\s*[:\-]/i,
+      S_XFER=/^(?:[إا]لى|iban|ال?[آا]يبان|المستفيد|مستفيد|beneficiary|المرسل|مرسل|sender|مصرف|through|الغرض|purpose)\s*[:\-]/i,
+      S_BILL=/^(?:المفوتر|مفوتر|biller|الخدمة|service)\s*[:\-]/i,
+      S_LOAN=/^(?:النوع|نوع التمويل|القسط|مبلغ القسط|المبلغ المتبقي|المتبقي)\s*[:\-]/i,
+      S_PAY=/^(?:جهة العمل|صاحب العمل|employer)\s*[:\-]/i,
+      /* قيمة الحقل اسم أو رقم: فعل أو نفي أو كلمة إشعار فيها تجعله كلاماً لا حقلاً */
+      S_TALK=/(?:^|[\s:])(?:لم|لن|لا|ليس|تم|سوف|قد|يعاد|تعاد|يضاف|تضاف|لاحقا|مسبق|إشعار|اشعار|نفس|not|no|none|yet|check|deposit|retained|returned|approved|pending|hold|held|released|notice)(?:\s|$)/i;
+  function knownExtra(l,head){
+    var v=l.replace(/[\u064B-\u0652]/g,"");
+    if(S_ANY.test(l))return !/[:\-].*[a-z؀-ۿ]{3}/i.test(l.replace(/^[^:\-]*/,""))||/^[^:\-]*[:\-]\s*[A-Z0-9*#\-]+\s*$/.test(l);   /* المرجع أرقام ورموز */
+    var ok=(S_XFER.test(l)&&/حوال|تحويل|transfer|راتب|salary|إيداع|ايداع|deposit/i.test(head))||(S_BILL.test(l)&&/سداد|فاتور|bill|payment/i.test(head))||(S_LOAN.test(l)&&/قسط|تمويل|loan|instal/i.test(head))||(S_PAY.test(l)&&/راتب|رواتب|salary|payroll/i.test(head));
+    return ok&&!S_TALK.test(v.replace(/^[^:\-]*[:\-]/," "));
+  }
+  function shapeLines(raw,why,loose){
+    var lines=raw.split(/\n|;/).map(function(l){return l.trim()}).filter(Boolean),i,l,free=0,head=lines[0]||"";
     var named=lines.some(function(x){return /^(?:لدى|عند|at|merchant|التاجر|المتجر|الجهة|من|لـ)\s*[:\-]?\s*[^\d*\s]/i.test(x)});
     for(i=1;i<lines.length;i++){
       l=lines[i];
-      if(S_BAL.test(l)){if(!/\d/.test(l)||S_WORDS.test(l.replace(S_BAL,"")))return false;continue}   /* سطر رصيد بلا رقم أو فيه كلام: ليس حقلاً */
+      if(S_BAL.test(l)){if(!/\d/.test(l)||S_WORDS.test(l.replace(S_BAL,""))||(loose&&/\([^)]*[a-z؀-ۿ]{2}/i.test(l))){if(why)why.push(l);return false}continue}   /* سطر رصيد بلا رقم أو فيه كلام: ليس حقلاً */
       if(S_LABEL.test(l)||S_GLUE.test(l))continue;
+      if(loose&&knownExtra(l,head))continue;
+      if(loose&&/^[^\d:]{2,24}:\s*[\d\s*#\-\/.,]+$/.test(l))continue;
+      if(loose&&/^(?:الصرف المتبقي|المتبقي|القسط|(?:ال)?[إا]جمال[يى][^:\d]{0,30}|(?:ال)?رسوم[^:\d]{0,20}|نقاط[^:\d]{0,16}|تاريخ|بتاريخ)\s*:?\s*(?:SAR|SR|ر\.?\s?س|ريال)?\s*[\d,.\/:\s\-]+\s*(?:SAR|SR|ر\.?\s?س|ريال)?\s*$/i.test(l))continue;   /* حقل رقمي بلا نقطتين */
+      if(loose&&/^[إا]لى\s+(?:ال)?(?:بنك|مصرف)\s/.test(l)&&l.split(/\s+/).length<=5)continue;
+      /* اسم تاجر أو شخص في سطر وحده: كلمات قليلة بلا نقطتين وبلا كلمات إشعار */
+      if(loose&&!/:/.test(l)&&l.split(/\s+/).length<=6&&!/[إا]شعار|عملية|رسالة|تنبيه|ملاحظة|تكرار|بديل|مكرر|المبلغ|مبلغ|للمرة|مرة|ثاني|نفس|again|second|twice|duplicate|notice|notif|transaction|amount|message|service|(?:^|\s)(?:تم|لم|لن|سوف|قد|was|not|has|have|will|is|are|been)(?:\s|$)/i.test(l))continue;
       if(/^[\d\s*xX#\-\/:.,()]+$/.test(l))continue;                                                  /* أرقام بطاقة أو تاريخ أو وقت */
       if(/^(?:[A-Z]{3}|SAR|SR|ر\.?س|ريال)?\s*[\d,.]+\s*(?:SAR|SR|ر\.?\s?س|ريال|[A-Z]{3})?\s*$/i.test(l))continue;   /* مبلغ مجرد */
       if(/^\(?[\d,.]+\s*(?:SAR|ريال)\)?$/i.test(l))continue;
       if(/^(?:mada|مدى|visa|فيزا|apple pay|ابل باي|ائتمانية|إئتمانية).{0,30}$/i.test(l)&&!/:/.test(l))continue;        /* سطر نوع البطاقة */
       if(!named&&free===0&&!/:/.test(l)&&l.split(/\s+/).length<=5){free++;continue}                 /* سطر تاجر واحد بلا عنوان */
+      if(why)why.push(l);
       return false;
     }
     return true;
@@ -879,6 +917,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     }
     if(r.t==="bill"&&!/سداد|سدد|سُدِّد|تسديد|دفع|خصم|paid|payment|pay|debit/i.test(text))r.bad=true;   /* فاتورة بلا كلمة سداد: إشعار صدور لا دفع */
     if(r.bad||!knownShape(text)||!plainValues(text))r.doubt=true;
+    if(strayLine(text))r.odd=true;
     if(type==="buy"&&/^(?:[^\s]+[\s\-]+){0,2}?(?:شراء|purchase|pos)(?:[\s\-:]|$)/i.test(lines[0]))r.plain=true;
     if(fx)r.fx=true;
     if(type==="in"&&!ref&&SALARY.test(t))r.sal=true;
@@ -944,20 +983,24 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   }
   /* الوجهة المقترحة ومدى الثقة بها. غير المؤكَّد ينتظر تأكيد المستخدم حتى في التسجيل التلقائي */
   var BRAND=[["tabby",/tabby|تابي|تابى/i],["tamara",/tamara|تمارا|تماره|تمارة/i]];
-  var MBRAND=/^\s*(tabby|tamara)(?![a-z0-9])/i;   /* الاسم يبدأ بالكلمة كاملة (Tabby، TABBY FZ LLC، tamara.co)، لا جزء من كلمة: tabbyshop.com ليس تابي */
+  var MBRAND=/^\s*(tabby|tamara)(?:[\s.\-_*]*(?:co|com|sa|ai|ksa|fz|fzc|fze|fzco|llc|ltd|inc|bnpl|pay|payments?|riyadh|jeddah|dubai)\b)*[\s.\-_*]*$/i;   /* الاسم يبدأ بالكلمة كاملة (Tabby، TABBY FZ LLC، tamara.co)، لا جزء من كلمة: tabbyshop.com ليس تابي */
   function brandItem(s,tx){
     var bn=tx.t==="cash"||tx.t==="in"?"":brandOf(tx.m,true),all=s.inst.concat(s.obl),i;
     if(bn)for(i=0;i<all.length;i++)if(brandOf(all[i].n)===bn)return all[i];
     return null;
   }
   /* عملية تابي أو تمارا سُجِّلت سابقاً على مخصص، وبندها معلَّم باليد بلا رسالة: هي سداده نفسه، فتُنقل إليه ولا يُخصم مرتين */
-  function relinkBrand(s){
+  function relinkBrand(s,out){
     var n=0;
     s.tx.slice().forEach(function(tx){
       if(!tx.ok||tx.t!=="buy"||tx.cash||String(tx.k).indexOf("item:")===0||String(tx.k).indexOf("inc:")===0)return;
       var it=brandItem(s,tx);
-      if(!it||!it.p||it.ln>0||tx.a>H(it.a)*1.5||(s.start&&tx.d<s.start))return;
+      /* تُنقل دفعة بمبلغ القسط تقريباً فقط: دفعة خطة أخرى بمبلغ مختلف ليست سداد هذا البند */
+      if(!it||!it.p||it.ln>0||tx.a>H(it.a)*1.25||tx.a<H(it.a)*0.8||(s.start&&tx.d<s.start))return;
+      var was=tx.k,hu0=tx.hu;
+      delete tx.hu;   /* جزء مضغوط حلّت الدفعة محله يبقى محسوباً عليها، فلا يعود مع النقل */
       unapplyTx(s,tx);applyTx(s,tx,"item:"+it.id);tx.ok=true;n++;
+      if(out)out.push([tx,was,hu0]);
     });
     return n;
   }
@@ -1018,7 +1061,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   /* التسجيل التلقائي الكامل (طلب المالك): كل عملية من مرسل معروف تُسجَّل وحدها على وجهتها المقترحة.
      ينتظر فقط: رسالة تقول إن العملية لم تتم، ومبلغ أكبر من الراتب كله، وما يشبه الراتب بلا كلمة «راتب»، وبدء الشهر المشكوك فيه */
   function autoGo(s,tx,pl){
-    if(tx.bad)return false;                                  /* رسالة تقول إن العملية لم تتم أو لم تحن: تنتظر دائماً */
+    if(tx.bad||tx.odd)return false;                          /* رسالة تقول إن العملية لم تتم أو لم تحن، أو فيها سطر زائد: تنتظر دائماً */
     if(pl.sure)return true;
     if(!(tx.a>0)||pl.guess)return false;             /* وجهة خُمِّنت بالمبلغ وحده تنتظر ضغطة */
     if(pl.k==="salary"||(tx.t==="in"&&isSalary(s,tx)))return false;
@@ -1034,6 +1077,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var list=[],total=0,last="";
     Object.keys(s.debt||{}).forEach(function(k){
       var d=s.debt[k],n=d.a>0?Math.ceil(d.rem/d.a):0,end="";
+      if(d.q)return;
       if(n>0&&/^\d{4}-\d{2}/.test(d.d)){var y=+d.d.slice(0,4),m=+d.d.slice(5,7)+n;y+=Math.floor((m-1)/12);m=(m-1)%12+1;end=y+"-"+(m<10?"0":"")+m+"-01"}
       list.push({n:d.n,f:d.f,rem:d.rem,a:d.a,d:d.d,left:n,end:end});total+=d.rem;if(end>last)last=end;
     });
@@ -1139,25 +1183,42 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(s.seen.indexOf(tx.id)>-1||s.tx.some(function(x){return x.id===tx.id}))return null;
     s.seen.push(tx.id);if(s.seen.length>800)s.seen=s.seen.slice(-800);
     var r={id:tx.id,t:tx.t||"buy",a:tx.a,m:tx.m,d:tx.d,ok:false,k:""};
-    ["sal","ref","fx","from","cash","cashin","ts","plain","doubt","bad","bal","lrn","b","rem"].forEach(function(n){if(tx[n])r[n]=tx[n]});
+    ["sal","ref","fx","from","cash","cashin","ts","plain","doubt","bad","odd","bal","lrn","b","rem"].forEach(function(n){if(tx[n])r[n]=tx[n]});
     s.tx.push(r);
     return r;
   }
   function noteDebt(s,r){
     if(!r.rem||r.bad)return;
+    if(r.rem>0&&(!(r.a>0)||r.rem>r.a*600))return;   /* متبقٍ لا يُسدَّد بهذا القسط في خمسين سنة: ليس تمويلاً حقيقياً */
     /* لكل تمويل سطره: رسالة تتبع تمويلاً إذا نقص متبقيه بما لا يزيد على ثلاثة أقساط؛ غير ذلك تمويل آخر في البنك نفسه */
     var base=(merchantKey(r.m)||"loan")+"|"+(r.from||""),keys=Object.keys(s.debt).filter(function(k){return k===base||k.indexOf(base+"#")===0}),i,o;
     if(r.rem<0){   /* آخر قسط: يُقفل التمويل الذي بقي منه قسط أو نحوه */
       for(i=0;i<keys.length;i++){o=s.debt[keys[i]];if(String(o.d)<=String(r.d)&&o.rem<=o.a*1.5&&o.rem<=r.a*1.5){delete s.debt[keys[i]];return}}
       return;
     }
-    for(i=0;i<keys.length;i++){
-      o=s.debt[keys[i]];var step=Math.max(o.a,r.a)*3;
-      if(r.rem<=o.rem&&o.rem-r.rem<=step){if(String(o.d)<=String(r.d))s.debt[keys[i]]={n:r.m||"تمويل",f:r.from||"",rem:r.rem,a:r.a<o.a?o.a:r.a,d:r.d};return}
-      if(r.rem>o.rem&&r.rem-o.rem<=step&&String(r.d)<=String(o.d))return;   /* رسالة أقدم للتمويل نفسه */
+    /* الجولة الأولى: تمويل نقص متبقيه بعدد صحيح من هذا القسط (الأدق حين يتساوى قسطا تمويلين)؛ الثانية: قسط قريب من قسطه */
+    var pass;
+    for(pass=0;pass<2;pass++)for(i=0;i<keys.length;i++){
+      o=s.debt[keys[i]];if(!o)continue;var step=Math.max(o.a,r.a)*3,df=Math.abs(o.rem-r.rem),kk=Math.round(df/r.a);
+      var exact=kk>=1&&kk<=3&&Math.abs(df-kk*r.a)<=r.a*0.05;
+      var same=pass===0?exact:Math.abs(r.a-o.a)<=Math.max(r.a,o.a)*0.15;
+      if(!same)continue;
+      if(r.rem<=o.rem&&df<=step){
+        if(String(o.d)<=String(r.d)){
+          /* قسط أقل يُعتمد حين يتكرر مرتين: مرة واحدة قد تكون خصماً جزئياً */
+          var na=r.a>=o.a?r.a:(o.la===r.a?r.a:o.a),nd={n:r.m||"تمويل",f:r.from||"",rem:r.rem,a:na,d:r.d};
+          if(r.a<na)nd.la=r.a;
+          if(o.q&&!(r.rem<o.rem))nd.q=1;   /* سطر ينتظر التثبيت: يثبت حين ينقص متبقيه برسالة تالية */
+          s.debt[keys[i]]=nd;
+        }
+        return;
+      }
+      if(r.rem>o.rem&&df<=step&&String(r.d)<=String(o.d))return;   /* رسالة أقدم للتمويل نفسه */
     }
     var k=base,n=1;while(s.debt[k])k=base+"#"+(++n);
     s.debt[k]={n:r.m||"تمويل",f:r.from||"",rem:r.rem,a:r.a,d:r.d};
+    /* عملية سُجِّلت وحدها لا تضيف سطر تمويل ثانياً بالاسم نفسه من رسالة واحدة: يظهر حين تتبعه رسالة ثانية */
+    if(r.auto&&keys.length)s.debt[k].q=1;
   }
   /* ربط عملية ببند: البند المعلَّم يدوياً لا يُخصم مرة ثانية، والسداد الثاني يُضاف إلى الأول */
   function link(it,a,maxCut){
@@ -1286,7 +1347,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     /* المخصص يظهر بما سُجِّل عليه من عمليات فعلاً؛ الأجزاء المضغوطة باليد (تقدير بقيمة الجزء) في سطر وحدها */
     var hand=0;function ops(x){var sp=parts(x).spent,o=Math.min(sp,Math.max(0,Math.round(+x.x||0)));hand+=sp-o;return o}
     r.dest=[{n:"الأقساط",v:t.inst.paid},{n:"الالتزامات",v:t.obl.paid}]
-      .concat(s.split.map(function(x){return {n:x.n||"بدون اسم",v:ops(x)}}),[{n:"المصروف الشخصي",v:ops(s.pk)}],[{n:"مصروف يدوي",v:hand}])
+      .concat(s.split.map(function(x){return {n:x.n||"بدون اسم",v:ops(x)}}),[{n:"المصروف الشخصي",v:ops(s.pk)}],[{n:"يدوي",v:hand}])
       .filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v});
     r.kinds=group(cur,txKind,function(x){return KLBL[txKind(x)]});
     r.shops=group(cur,function(x){return merchantKey(x.m)},function(x){return x.m}).slice(0,5);
@@ -1456,7 +1517,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
         else{
           r={id:x.id,n:x.n,a:x.a};
           if(o){
-            ["p","pa","ln","pm","hx","late","once"].forEach(function(f){if(o[f]!==undefined)r[f]=o[f]});
+            ["p","pa","ln","pm","hx","late","once","sh"].forEach(function(f){if(o[f]!==undefined)r[f]=o[f]});
             /* علامة يدوية من الشهر السابق تُثبَّت بمبلغها يومها: لا يغيّرها تعديل المبلغ بعدها، ولا تُدمج مع دفعة لاحقة */
             if(o.p&&!(o.pa>0)&&!(o.hx>0)&&!o.ln)r.hx=paidOf(o);
           }
@@ -1685,6 +1746,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var p=parts(it),k=p.am.length,d=el("div","al"),row=el("div","row"),buys=ui.alloc==="buys";
     var m=mainBtn(name,buys&&!p.total?"بلا حد":"المتبقي <b>"+fmt(p.avail)+"</b> من "+fmt(p.total),p.total,fallback,fixed);
     m.onclick=onEdit;
+    if(buys&&!p.total)m.querySelector(".amt").textContent="—";
     row.appendChild(m);row.insertAdjacentHTML("beforeend",CHEV);d.appendChild(row);
     if(buys){
       /* وضع «مشتريات»: لا ضغط؛ كل عملية مسجَّلة على المخصص تظهر في خانة، ثم المجموع والنسبة وإنفاق الأسبوع */
@@ -1692,14 +1754,14 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       if(wk.ops.length>show.length){var mo=el("span","buy more");mo.textContent="+"+(wk.ops.length-show.length);bx.appendChild(mo)}
       show.forEach(function(x){
         var c=el("button","buy"),b1=el("b"),s1=el("small"),dd=String(x.d).split("-");c.type="button";
-        b1.textContent=fmt(x.a);s1.textContent=(+dd[2])+"/"+(+dd[1]);c.appendChild(b1);c.appendChild(s1);
+        b1.textContent=fmt(x.a);s1.textContent=dayLabel(x.d);c.appendChild(b1);c.appendChild(s1);
         c.setAttribute("aria-label",(x.m||name)+"، "+money(x.a)+"، "+dayLabel(x.d));
         c.onclick=function(){openTx(x)};bx.appendChild(c);
       });
       if(wk.hand>0){var hc=el("span","buy"),hb=el("b"),hs=el("small");hb.textContent=fmt(wk.hand);hs.textContent="يدوي";hc.appendChild(hb);hc.appendChild(hs);bx.appendChild(hc)}
       if(!wk.ops.length&&!wk.hand){var no=el("span","buy none");no.textContent="لا مشتريات";bx.appendChild(no)}
       d.appendChild(bx);
-      if(p.total>0){var bar=el("div","alm"+(p.spent>p.total?" over":"")),bi=el("i");bi.style.width=Math.min(100,p.spent/p.total*100)+"%";bar.appendChild(bi);d.appendChild(bar)}
+      if(p.total>0){var bar=el("div","alm"+(p.spent>p.total?" over":p.spent>=p.total*0.8?" warn":"")),bi=el("i");bi.style.width=Math.min(100,p.spent/p.total*100)+"%";bar.appendChild(bi);d.appendChild(bar)}
       var ft=el("div","alf"),f1=el("span"),f2=el("span");
       f1.innerHTML="المصروف <b></b>";f1.querySelector("b").textContent=fmt(p.spent)+(p.total>0?" · "+Math.round(p.spent/p.total*100)+"%":"");
       f2.innerHTML="هذا الأسبوع <b></b>";f2.querySelector("b").textContent=fmt(wk.w);
@@ -1842,7 +1904,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     found.forEach(function(f){
       if(f.paste)pasted[f.id]=1;
       if(f.h&&f.h!==f.id&&state.seen.indexOf(f.h)>-1)return;   /* لُصقت من قبل ثم قُرئت من الرسائل */
-      var tx=addTx(state,{id:f.id,t:f.p.t,a:f.p.a,m:f.p.m,d:f.d,sal:f.p.sal,ref:f.p.ref,fx:f.p.fx,plain:f.p.plain,doubt:f.p.doubt,bad:f.p.bad,bal:f.p.bal,lrn:f.p.lrn,from:f.from,ts:f.ts,b:f.b,rem:f.p.rem});
+      var tx=addTx(state,{id:f.id,t:f.p.t,a:f.p.a,m:f.p.m,d:f.d,sal:f.p.sal,ref:f.p.ref,fx:f.p.fx,plain:f.p.plain,doubt:f.p.doubt,bad:f.p.bad,odd:f.p.odd,bal:f.p.bal,lrn:f.p.lrn,from:f.from,ts:f.ts,b:f.b,rem:f.p.rem});
       if(!tx&&f.b){var ex=null;state.tx.forEach(function(x){if(x.id===f.id)ex=x});if(ex&&!ex.b)ex.b=f.b;if(ex&&f.p.rem&&!ex.rem){ex.rem=f.p.rem;if(ex.ok)noteDebt(state,ex)}}   /* عملية سُجِّلت قبل حفظ النصوص: «تحديث» يُلحق بها رسالتها */
       if(tx&&tx.from&&tx.bal!==undefined&&!tx.bad){var ob=state.bank[tx.from];if(!ob||!(ob.d>tx.d))state.bank[tx.from]={b:tx.bal,d:tx.d}}
       if(tx){added.push(tx);if(f.h&&f.h!==f.id)state.seen.push("s:"+f.h)}
@@ -1861,7 +1923,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       var pl=plan(state,tx),known=tx.from?state.trust[tx.from]:!pasted[tx.id];
       if(!(autoOn()&&known&&autoGo(state,tx,pl)))return;
       if(pl.k==="salary"){var did=takeSalary(tx,false);if(did==="roll")rolled=true;if(did)auto.push(tx);return}
-      applyTx(state,tx,pl.k);tx.auto=1;auto.push(tx);
+      tx.auto=1;applyTx(state,tx,pl.k);auto.push(tx);
     });
     drawAll();
     var wait=added.length-auto.length-own;
@@ -1878,7 +1940,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     state.tx.filter(function(x){return !x.ok&&x.from&&state.trust[x.from]}).forEach(function(tx){
       var pl=plan(state,tx);
       if(pl.k==="salary"||!autoGo(state,tx,pl))return;
-      applyTx(state,tx,pl.k);tx.auto=1;n++;
+      tx.auto=1;applyTx(state,tx,pl.k);n++;
     });
     return n;
   }
@@ -2064,15 +2126,20 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     toast(was?"حُذفت العملية":"تُجوهلت العملية",function(){state.tx.splice(Math.min(i,state.tx.length),0,tx);if(was)applyTx(state,tx,k);drawAll()});
   };
   /* تحديث: تُقرأ رسائل الشهر من أوله مرة ثانية؛ ما سُجِّل من قبل لا يتكرر، وما فات يُضاف */
+  function relinkToast(mv){
+    var n=mv.length,msg=n===1?"رُبطت عملية واحدة ببندها":n===2?"رُبطت عمليتان":n<=10?"رُبطت "+n+" عمليات ببنودها":"رُبطت "+n+" عملية ببنودها";
+    toast(msg,function(){mv.slice().reverse().forEach(function(m){if(state.tx.indexOf(m[0])<0)return;   /* أُقفلت مع شهرها: لا تُعاد على الشهر الجديد */
+      unapplyTx(state,m[0]);applyTx(state,m[0],m[1]);m[0].ok=true;if(m[2]!==undefined&&m[0].hu===undefined)m[0].hu=m[2]});drawAll()});
+  }
   $("rescan").onclick=function(){
     if(!smsGranted())return;
     var n0=state.tx.length,old=+state.smsTs||0;
     rescanOld=old;delete state.smsTs;
     try{pullSms()}finally{rescanOld=0;if(!(+state.smsTs>old))state.smsTs=old}
-    var more=sweep(),moved=relinkBrand(state);if(more||moved)drawAll();
+    var mv=[],more=sweep(),moved=relinkBrand(state,mv);if(more||moved)drawAll();
     save();
     var added=state.tx.length-n0,pend=state.tx.filter(function(x){return !x.ok}).length;
-    if(moved&&!added&&!more)toast(moved===1?"رُبطت عملية واحدة ببندها":"رُبطت "+moved+" عمليات ببنودها",null,true);
+    if(moved&&!added&&!more)relinkToast(mv);
     else if(!added&&!more)toast(pend?cntOps(pend)+" بانتظار التأكيد":"لا عمليات جديدة",null,true);
     else if(more&&!added)toast(recOps(more),null,true);
   };
@@ -2242,8 +2309,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     }
     var wkAll=weekly(state,today),wb=$("dWeek"),wr=wkAll.filter(function(x){return x.w>0||x.pw>0}).sort(function(x,y){return y.w-x.w});
     wb.innerHTML="";$("dWeekS").hidden=!wr.length;
-    wr.forEach(function(x){wb.appendChild(logRow(x.n,"الأسبوع الماضي "+fmt(x.pw),fmt(x.w)))});
-    wkAll.forEach(function(x){if(x.total>0&&x.spent<=x.total&&x.spent>=x.total*0.8)tips.push("بلغ «"+x.n+"» "+Math.round(x.spent/x.total*100)+"% من المخصص. المتبقي "+fmt(x.avail)+" ر.س.")});
+    wr.forEach(function(x){wb.appendChild(logRow(x.n,"هذا الأسبوع · الماضي "+fmt(x.pw),fmt(x.w)))});
+    wkAll.forEach(function(x){if(x.total>0&&x.spent<=x.total&&x.spent>=x.total*0.8)tips.push("«"+x.n+"»: صُرف "+Math.round(x.spent/x.total*100)+"%، والمتبقي "+fmt(x.avail)+" ر.س")});
     r.over.forEach(function(x){tips.push("تجاوز «"+x.n+"» المخصص بمبلغ "+fmt(x.by)+" ر.س.")});
     if(r.buys>0&&days>=3)tips.push("بالمعدل الحالي تبلغ عملياتك نحو "+fmt(Math.round(r.buys/days*30/100)*100)+" ر.س في 30 يوماً.");
     if(r.prevBuys)tips.push("عمليات الشهر السابق: "+fmt(r.prevBuys)+" ر.س، وهذا الشهر حتى الآن: "+fmt(r.buys)+" ر.س.");
@@ -2568,7 +2635,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
 
   document.addEventListener("visibilitychange",function(){if(!document.hidden){monthLabel();pullSms();if(autoMonth())drawAll()}});
   look.querySelectorAll('input[name="mcal"]').forEach(function(i){i.checked=(state.mcal?"1":"0")===i.value});
-  sweep();relinkBrand(state);drawAll();pullSms();if(autoMonth())drawAll();
+  sweep();var mv0=[];relinkBrand(state,mv0);drawAll();pullSms();if(autoMonth())drawAll();if(mv0.length){save();relinkToast(mv0)}
   /* يعمل بدون إنترنت عند فتحه من رابط */
   if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
