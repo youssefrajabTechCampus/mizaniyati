@@ -1177,8 +1177,10 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       return out.sort(function(a,b){return b.v-a.v});
     }
     cur.forEach(function(x){r.buys+=x.a});
+    /* المخصص يظهر بما سُجِّل عليه من عمليات فعلاً؛ الأجزاء المضغوطة باليد (تقدير بقيمة الجزء) في سطر وحدها */
+    var hand=0;function ops(x){var sp=parts(x).spent,o=Math.min(sp,Math.max(0,Math.round(+x.x||0)));hand+=sp-o;return o}
     r.dest=[{n:"الأقساط",v:t.inst.paid},{n:"الالتزامات",v:t.obl.paid}]
-      .concat(s.split.map(function(x){return {n:x.n||"بدون اسم",v:parts(x).spent}}),[{n:"المصروف الشخصي",v:t.pocket.paid}])
+      .concat(s.split.map(function(x){return {n:x.n||"بدون اسم",v:ops(x)}}),[{n:"المصروف الشخصي",v:ops(s.pk)}],[{n:"أجزاء مضغوطة يدوياً",v:hand}])
       .filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v});
     r.kinds=group(cur,txKind,function(x){return KLBL[txKind(x)]});
     r.shops=group(cur,function(x){return merchantKey(x.m)},function(x){return x.m}).slice(0,5);
@@ -1267,10 +1269,17 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var snap={},moved=[],was=totals(s),ts=tx&&tx.ts?tx.ts:0;
     SNAP.forEach(function(k){if(s[k]!==undefined)snap[k]=s[k]});
     var roll={tx:tx?tx.id:"",at:date,snap:JSON.stringify(snap),bal:was.balance};
+    /* قسط يخصمه البنك مع نزول الراتب وتصل رسالته قبل رسالة الراتب (حتى 36 ساعة): هو قسط الشهر الجديد */
+    function early(x){
+      var k=String(x.k),f=x.from&&k.indexOf("item:")===0?findItem(s,k.slice(5)):null;
+      if(!f||f.list!=="inst")return false;
+      return ts&&x.ts?ts-x.ts<=1296e5:String(x.d)===String(date);
+    }
     s.tx.forEach(function(x){
       if(!x.ok||x===tx)return;
       if(x.hc>0)return;   /* سداد ما علَّمه بيده في هذا الشهر: يبقى فيه */
       if(ts&&x.ts?x.ts>ts:String(x.d)>String(date))moved.push([x,x.made?"inc:new":x.k]);
+      else if(tx&&early(x))moved.push([x,x.k]);
     });
     moved.forEach(function(m){
       /* عملية تنتقل ومعها سدادها: العلامة اليدوية التي سبقتها هي السداد نفسه، فلا تبقى في الشهر القديم */
@@ -2037,7 +2046,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var bb=$("dBanks");bb.innerHTML="";var bl=banksOf(state);
     if(!bl.length)bb.appendChild(el("p","empty","لا عمليات بنكية مسجّلة"));
     bl.forEach(function(b){
-      var sub=["وارد "+fmt(b.i),"صادر "+fmt(b.o)];
+      var sub=["دخل "+fmt(b.i),"مصروف "+fmt(b.o)];
       if(b.mi)sub.push("تحويل +"+fmt(b.mi));if(b.mo)sub.push("تحويل −"+fmt(b.mo));
       bb.appendChild(logRow(bankAr(b.n),sub.join(" · "),b.bal!==undefined?fmt(b.bal):"—",b.bal===undefined));
       if(b.bal!==undefined){var nt=el("p","bnote");nt.textContent="الرصيد حسب رسالة "+dayLabel(b.d);bb.appendChild(nt)}
