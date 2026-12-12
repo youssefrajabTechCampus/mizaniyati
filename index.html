@@ -769,9 +769,12 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   var NOTICE=/[إا]لغاء حجز|استرجاع نقدي لك|بمحفظتك|في حسابك في مرسول|محفظة التوصيل|صالح لمدة|ينتهي (?:اليوم|خلال)|استحقاق قسط|المتأخرات|صدرت|صدور|إصدار|اصدار|فاتورة جديدة|تاريخ الاستحقاق|مستحقة|is due|due (?:on|date)|now available|reminder|تذكير|آخر موعد|عروض|عرض خاص|خصم يصل|استمتع|will be returned|has been refunded|سيتم (?:استرجاع|استرداد|إيداع)|في حسابك البنكي|(?:^|\s)تبقى\s|موعد سداد|ادفع الآن|pay (?:now|before)|bill amount|معلق|بانتظار التسوية|اربح|order confirmed|for order|لطلب|دفعتك|^\s*حساب المواطن\s*:|إيداع الدفعة|statement|ملخص|طلب تحويل|سيتم تنفيذ|will run|under review|advance|approved|الموافقة|حد الشراء|حد (?:ال)?سحب|limit|كشف حساب|نقاط مكافأة|(?:^|\s)\d+ نقطة|points|اكسب|(?:^|\s)earn|^\s*(?:tabby|tamara|تمارا|تابي|spotify|mobily|موبايلي|stc(?! ?(?:bank|pay))|zain|زين|netflix|apple|noon|نون|amazon|أمازون|jarir|جرير|salla|سلة|zid|زد|hungerstation|jahez|keeta|careem|uber|shein|temu)\s*[:\-]|will execute|will be executed|will be credited|سيودع|سيُودع|withdraw up to|احصل على/i;   /* R3-F1 */   /* R2-F1 */
   /* نقل المال بين حسابات صاحبه ليس دخلاً ولا مصروفاً — FIX F3/F4: إيداع نقدي وسداد البطاقة بالإنجليزية */
   /* حركة بين حسابات المالك بصيغة صريحة: لا تُقرأ عملية */
-  var OWN=/(?:^|\n)[ \t]*(?:من|[إا]لى|from|to)\s*:?\s*(?:حسابك لدى|حسابي في|your account|own account)|بطاقة ائتمانية تسديد|تسديد (?:ال)?بطاقة|[إاأ]يداع\s*:?\s*صراف|[إاأ]يداع من بطاقة|سحب من بطاقة ائتماني|wallet load|investment funding|account check|card verification|شحن المحفظة|تمويل محفظة|التحقق من البطاقة|إضافة [أا]موال|تغذية محفظة|account funding|between your accounts|بين حساباتك|سداد بطاقة|شحن محفظة|top.?up|إيداع نقدي|ايداع نقدي|cash deposit|credit card (?:re)?payment|payment received for your credit card|من حسابك في بنك آخر|من حساب التوفير|سداد (?:فاتورة |مستحقات |مديونية )?(?:ال)?بطاق|سداد (?:ال)?ائتمان/i;
+  /* «من: حسابك…» سطر مصدر عادي في أي شراء أو حوالة: لا يدل على حركة بين حساباته إلا في وارد، و«إلى: حسابك…» يدل. كلاهما ينتظر ولا يُتجاهل */
+  var OWN_TO=/(?:^|\n)[ \t]*(?:[إا]لى|to)\s*:?\s*(?:حسابك لدى|حسابي في|your account|own account)|(?:wallet|محفظ[ةت])[^\n]{0,24}top.?up|top.?up[^\n]{0,24}(?:wallet|محفظ[ةت])|(?:^|\n)[ \t]*top.?up[ \t]*(?:\n|$)/i,
+      OWN_FROM=/(?:^|\n)[ \t]*(?:من|from)\s*:?\s*(?:حسابك لدى|حسابي في|your account|own account)|من حسابك في بنك آخر|من حساب التوفير/i;
+  var OWN=/بطاقة ائتمانية تسديد|تسديد (?:ال)?بطاقة|[إاأ]يداع\s*:?\s*صراف|[إاأ]يداع من بطاقة|سحب من بطاقة ائتماني|wallet load|investment funding|account check|card verification|شحن المحفظة|تمويل محفظة|التحقق من البطاقة|إضافة [أا]موال|تغذية محفظة|account funding|between your accounts|بين حساباتك|سداد بطاقة|شحن محفظة|إيداع نقدي|ايداع نقدي|cash deposit|credit card (?:re)?payment|payment received for your credit card|سداد (?:فاتورة |مستحقات |مديونية )?(?:ال)?بطاق|سداد (?:ال)?ائتمان/i;
   /* صيغة تُرجِّح أنها حركة بين حساباته ولا تقطع (محفظتي، حسابي الآخر، نفسي…): تُقرأ وتنتظر ضغطة، فلا تختفي حوالة حقيقية إن أخطأ التخمين */
-  var OWN_SOFT=/(?:^|\n)[ \t]*(?:من|[إا]لى|المستفيد|from|to|beneficiary)\s*:?\s*(?:(?:نفسي|محفظتي|self)(?=[ \t]*(?:[-–:]|\n|$)|[ \t]+(?:في|لدى)[ \t])|محفظتي[ \t]+(?:stc|urpay|barq|d360|mobily|pay|باي)|صندوق الادخار[ \t]*(?:\n|$|[-–])|حـ*[ \t]*\/[ \t]*(?:ال)?(?:[اإ]دخار|توفير|آخر|اخر)|(?:ال)?حساب[^\n]{0,20}(?:الخاص بي|خاصتي)|تحويل ذاتي|self transfer|حسابك الآخر|حسابكم|حسابي[ \t]|(?:ال)?حساب(?:ك|ي|كم|ه)?(?:[ \t]+(?:ال)?(?:جاري|شخصي|توفير))?[ \t]+(?:ال)?(?:آخر|اخر|ثاني)(?=[ \t]|\n|$)|نفس العميل|same customer|my (?:other )?(?:account|savings)|your other account)|محفظ[ةت][^\n]{0,24}الخاصة بك|محفظ[ةت][^\n]{0,30}[-–][ \t]*شحن|stc pay wallet|add money(?:[ \t]*(?:\n|$)|[ \t]+to[ \t]+(?:my[ \t]+|your[ \t]+)?wallet)|(?:لدى|[إا]لى|to|at)[ \t]*:?[ \t]*صندوق الادخار(?:[ \t]+الشهري)?[ \t]*(?:\n|$)/i;
+  var OWN_SOFT=/(?:^|\n)[ \t]*(?:من|[إا]لى|المستفيد|from|to|beneficiary)\s*:?\s*(?:(?:نفسي|محفظتي|self)(?=[ \t]*(?:[-–:]|\n|$)|[ \t]+(?:في|لدى)[ \t])|محفظتي[ \t]+(?:stc|urpay|barq|d360|mobily|pay|باي)|صندوق الادخار[ \t]*(?:\n|$|[-–])|[^\n]{0,30}(?:الخاصة?|خاصتي) بي(?=[ \t]*(?:\n|$))|تحويل بين حساب|حـ*[ \t]*\/[ \t]*(?:ال)?(?:[اإ]دخار|توفير|آخر|اخر)|(?:ال)?حساب[^\n]{0,20}(?:الخاص بي|خاصتي)|تحويل ذاتي|self transfer|حسابك الآخر|حسابكم|حسابي[ \t]|(?:ال)?حساب(?:ك|ي|كم|ه)?(?:[ \t]+(?:ال)?(?:جاري|شخصي|توفير))?[ \t]+(?:ال)?(?:آخر|اخر|ثاني)(?=[ \t]|\n|$)|نفس العميل|same customer|my (?:other )?(?:account|savings)|your other account)|محفظ[ةت][^\n]{0,24}الخاصة بك|محفظ[ةت][^\n]{0,30}[-–][ \t]*شحن|stc pay wallet|add money(?:[ \t]*(?:\n|$)|[ \t]+to[ \t]+(?:my[ \t]+|your[ \t]+)?wallet)|(?:لدى|[إا]لى|to|at)[ \t]*:?[ \t]*صندوق الادخار(?:[ \t]+الشهري)?[ \t]*(?:\n|$)/i;
   var T_IN=/حوالة محلية\s+من\s*:|مستحقات أخرى من صاحب العمل|وارد|إيداع|ايداع|راتب|incoming|deposit|credited|salary|payroll|استلام|استلمت|received|وصلتك|[أا]رسل لك|إلى حسابك من/i;   /* R2-F3 */   /* FIX F10 */
   var T_OUT=/international transfer|صادر|outgoing|transfer to|[أا]مر مستديم|standing order|تم تحويل|تحويل إلى|حوالة دولية|outward|remittance|تحويل محلي|fund transfer|حوالة سريعة|دفع إلى|[إا]رسال|sent/i;   /* R2-F4 */   /* FIX F9 */
   var T_BILL=/سداد فاتورة|سداد فواتير|فاتورة|مدفوعات|bill|payment|خصم قسط|قسط تمويل|استقطاع|instal+ment|^سداد(?:\s|$)|سداد رسوم|دفع مخالف|دفع رسوم|recharge|شحن رصيد|قسط شهري/i;   /* R2-F5 */   /* FIX F17 */
@@ -938,7 +941,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(r.t==="bill"&&!/سداد|سدد|سُدِّد|تسديد|دفع|خصم|paid|payment|pay|debit/i.test(text))r.bad=true;   /* فاتورة بلا كلمة سداد: إشعار صدور لا دفع */
     if(r.bad||!knownShape(text)||!plainValues(text))r.doubt=true;
     if(strayLine(text))r.odd=true;
-    if(OWN_SOFT.test(latin(String(text)))){r.bad=true;r.doubt=true;r.own=true}
+    var ot=latin(String(text)).replace(/[\u064B-\u0652]/g,"");
+    if(OWN_SOFT.test(ot)||OWN_TO.test(ot)||(r.t==="in"&&OWN_FROM.test(ot))){r.bad=true;r.doubt=true;r.own=true}
     if(type==="buy"&&/^(?:[^\s]+[\s\-]+){0,2}?(?:شراء|purchase|pos)(?:[\s\-:]|$)/i.test(lines[0]))r.plain=true;
     if(fx)r.fx=true;
     if(type==="in"&&!ref&&SALARY.test(t))r.sal=true;
@@ -1033,6 +1037,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     /* وما سُجِّل وحده في الشهر كله لا يتجاوز نصف الراتب: بعده كل شيء ينتظر */
     var autoM=0;s.tx.forEach(function(x){if(x.ok&&x.auto&&x!==tx)autoM+=x.a});
     var overM=autoM+tx.a>cap*2;
+    if(tx.own&&tx.t!=="cash")return {k:"own",sure:false};   /* يبدو تحويلاً بين حساباته: ينتظر، ووجهته المقترحة لا تمس الرصيد */
     if(tx.t==="cash"){   /* سحب كبير أو مشكوك فيه ينتظر؛ والحد يومي ومشترك مع الشراء */
       if(overM)return {k:"cash",sure:false};
       var dayC=0;s.tx.forEach(function(x){if(x.ok&&(x.t==="buy"||x.t==="cash")&&x.d===tx.d&&x!==tx)dayC+=x.a});
@@ -1204,7 +1209,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(s.seen.indexOf(tx.id)>-1||s.tx.some(function(x){return x.id===tx.id}))return null;
     s.seen.push(tx.id);if(s.seen.length>800)s.seen=s.seen.slice(-800);
     var r={id:tx.id,t:tx.t||"buy",a:tx.a,m:tx.m,d:tx.d,ok:false,k:""};
-    ["sal","ref","fx","from","cash","cashin","ts","plain","doubt","bad","odd","bal","lrn","b","rem"].forEach(function(n){if(tx[n])r[n]=tx[n]});
+    ["sal","ref","fx","from","cash","cashin","ts","plain","doubt","bad","odd","own","bal","lrn","b","rem"].forEach(function(n){if(tx[n])r[n]=tx[n]});
     s.tx.push(r);
     return r;
   }
@@ -1262,8 +1267,16 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   }
   /* تسجيل العملية على وجهتها. الوارد يزيد الدخل، والمصروف يُخصم من مخصص أو يسدِّد بنداً */
   function applyTx(s,tx,k){
-    noteDebt(s,tx);   /* المتبقي من التمويل يُؤخذ من عملية سُجِّلت فعلاً، لا من أي رسالة */
     var f,it;
+    /* تحويل بين حساباته: يُقيَّد في سجل التحويلات ويخرج من العمليات، فلا يمس الرصيد ولا المصروف */
+    if(k==="own"){
+      var oth="حساب آخر",me=tx.from||"حسابك";
+      tx.mv={a:tx.a,d:tx.d,f:tx.t==="in"?oth:me,t:tx.t==="in"?me:oth};
+      s.moves.push(tx.mv);tx.k="own";tx.ok=true;
+      f=s.tx.indexOf(tx);if(f>-1)s.tx.splice(f,1);
+      return tx;
+    }
+    noteDebt(s,tx);   /* المتبقي من التمويل يُؤخذ من عملية سُجِّلت فعلاً، لا من أي رسالة */
     /* عملية جديدة على البند قد تكون سداد ما علَّمه بيده؛ عملية سبق تسجيلها على البند نفسه لا تقتطع أكثر مما اقتطعت */
     function mcFor(key){return tx.nc?0:(tx.ap&&tx.hk===key?Math.max(0,Math.round(+tx.hp||0)):1e15)}
     /* السحب النقدي لا يُخصم: المال ما زال معه نقداً، ويُخصم عند تسجيل صرفه */
@@ -1306,6 +1319,14 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   function unapplyTx(s,tx){
     if(!tx.ok)return tx;
     var k=String(tx.k||""),f,it,x;
+    if(k==="own"){
+      f=s.moves.indexOf(tx.mv);
+      if(f<0)for(x=s.moves.length-1;x>=0;x--)if(tx.mv&&s.moves[x].a===tx.mv.a&&s.moves[x].d===tx.mv.d&&s.moves[x].f===tx.mv.f&&s.moves[x].t===tx.mv.t){f=x;break}
+      if(f>-1)s.moves.splice(f,1);
+      delete tx.mv;tx.ok=false;tx.k="";
+      if(s.tx.indexOf(tx)<0)s.tx.push(tx);
+      return tx;
+    }
     if(k==="cash"){/* النقد في اليد يُحسب من العمليات */}
     else if(k==="salary"){
       s.salIn=Math.max(0,s.salIn-tx.a);
@@ -1865,6 +1886,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(k==="salary")return "الراتب الشهري";
     if(k==="cash")return "النقد في اليد";
     if(k==="inc:new")return "دخل جديد";
+    if(k==="own")return "تحويل بين حساباتك";
     if(k.indexOf("inc:")===0||k.indexOf("item:")===0){var f=findItem(state,k.slice(k.indexOf(":")+1));return f?(f.it.n||"بدون اسم"):"بند محذوف"}
     return targetName(k);
   }
@@ -1893,6 +1915,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     return row;
   }
   function said(tx){
+    if(tx.k==="own")return "تحويل بين حساباتك · "+money(tx.a);
     var k=String(tx.k);
     if(tx.t==="cash")return "سحب نقدي "+money(tx.a);
     if(tx.t==="in")return "أُضيف "+money(tx.a)+(k==="salary"?"، الراتب":"");
@@ -1925,7 +1948,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     found.forEach(function(f){
       if(f.paste)pasted[f.id]=1;
       if(f.h&&f.h!==f.id&&state.seen.indexOf(f.h)>-1)return;   /* لُصقت من قبل ثم قُرئت من الرسائل */
-      var tx=addTx(state,{id:f.id,t:f.p.t,a:f.p.a,m:f.p.m,d:f.d,sal:f.p.sal,ref:f.p.ref,fx:f.p.fx,plain:f.p.plain,doubt:f.p.doubt,bad:f.p.bad,odd:f.p.odd,bal:f.p.bal,lrn:f.p.lrn,from:f.from,ts:f.ts,b:f.b,rem:f.p.rem});
+      var tx=addTx(state,{id:f.id,t:f.p.t,a:f.p.a,m:f.p.m,d:f.d,sal:f.p.sal,ref:f.p.ref,fx:f.p.fx,plain:f.p.plain,doubt:f.p.doubt,bad:f.p.bad,odd:f.p.odd,own:f.p.own,bal:f.p.bal,lrn:f.p.lrn,from:f.from,ts:f.ts,b:f.b,rem:f.p.rem});
       if(!tx&&f.b){var ex=null;state.tx.forEach(function(x){if(x.id===f.id)ex=x});if(ex&&!ex.b)ex.b=f.b;if(ex&&f.p.rem&&!ex.rem){ex.rem=f.p.rem;if(ex.ok)noteDebt(state,ex)}}   /* عملية سُجِّلت قبل حفظ النصوص: «تحديث» يُلحق بها رسالتها */
       if(tx&&tx.from&&tx.bal!==undefined&&!tx.bad){var ob=state.bank[tx.from];if(!ob||!(ob.d>tx.d))state.bank[tx.from]={b:tx.bal,d:tx.d}}
       if(tx){added.push(tx);if(f.h&&f.h!==f.id)state.seen.push("s:"+f.h)}
@@ -2063,6 +2086,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       opts.push(["pk","المصروف الشخصي","المتبقي "+fmt(parts(state.pk).avail)]);
       state.inst.concat(state.obl).forEach(function(x){opts.push(["item:"+x.id,"سداد: "+(x.n||"بدون اسم"),fmt(H(x.a))])});
     }
+    if(tx.t!=="cash"&&!tx.cash&&!tx.man&&!tx.made&&(tx.own||tx.from))opts[tx.own?"unshift":"push"](["own","تحويل بين حساباتك","لا يُحتسب"]);
     opts.forEach(function(o){
       var l=el("label"),i=el("input"),s2=el("span"),a=el("b"),r=el("small");
       i.type="radio";i.name="txk";i.value=o[0];i.checked=o[0]===sel;i.onchange=function(){txTouched=true};
@@ -2617,7 +2641,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var pj=$("proj");
     pj.className="proj"+(t.projected<0?" warn":"");
     pj.textContent=t.projected<0?"عجز بعد سداد الكل: "+money(-t.projected):"المتبقي بعد سداد الكل: "+money(t.projected);
-    var wait=0,waitN=0;state.tx.forEach(function(x){if(!x.ok&&x.t!=="in"&&x.t!=="cash"&&!x.fx){wait+=x.a;waitN++}});
+    var wait=0,waitN=0;state.tx.forEach(function(x){if(!x.ok&&x.t!=="in"&&x.t!=="cash"&&!x.fx&&!x.own){wait+=x.a;waitN++}});
     $("pendLine").hidden=!waitN;
     $("pendLine").textContent="بانتظار التأكيد: "+money(wait)+" مدفوعة"+(t.late>0?" · قد تغطي المتأخر":"");
     $("odLine").hidden=!(t.late>0);
