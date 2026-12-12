@@ -1,6 +1,6 @@
 // Offline support. Pages come from the network when online (so updates arrive at once) and from the cache when the
 // network is down, slow (4 seconds) or answers with an error page.
-const CACHE = "mizaniyati-v13";
+const CACHE = "mizaniyati-v14";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
