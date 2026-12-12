@@ -284,6 +284,7 @@ h3{font-weight:600;font-size:1.15rem;margin:0}
 .cols button:hover i,.cols button:focus-visible i,.cols .on i{opacity:1}
 .colx{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--muted);font-size:.76rem}
 .colx.few{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;padding:0 8px;text-align:center}
+.colx.few span{white-space:nowrap}
 #shF.view .fld input{pointer-events:none}
 #shF.view .step button,#shF.view #shD,#shF.view .pri[type=submit],#shF:not(.view) #shEd{display:none}
 .vnote{margin:-4px 0 14px;color:var(--muted);font-size:.84rem}
@@ -1245,7 +1246,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var last=s.hist[s.hist.length-1];
     r.prevBuys=last&&last.tx?last.tx.reduce(function(a,x){return a+(x.t==="in"||x.t==="cash"?0:x.a)},0):null;
     r.cash=cashOf(s);r.cashSpent=cur.reduce(function(a,x){return a+(x.cash?x.a:0)},0);
-    r.over=s.split.concat([s.pk]).map(function(x){var p=parts(x);return {n:x===s.pk?"المصروف الشخصي":(x.n||"بدون اسم"),by:p.spent-p.total}}).filter(function(x){return x.by>0});
+    r.over=s.split.concat([s.pk]).map(function(x){var p=parts(x);return {n:x===s.pk?"المصروف الشخصي":(x.n||"بدون اسم"),by:p.spent-p.total,tot:p.total}}).filter(function(x){return x.by>0&&x.tot>0});
     /* المتكرر: طرف دُفع له في شهرين مختلفين أو أكثر بمبلغ متقارب، وليس مرتبطاً ببند بعد */
     var seen={};
     s.hist.forEach(function(p,i){(p.tx||[]).forEach(function(x){if(x.t!=="in"&&x.t!=="cash")(seen[merchantKey(x.m)]=seen[merchantKey(x.m)]||{m:x.m,per:{},a:[]}).per[i]=1,seen[merchantKey(x.m)].a.push(x.a)})});
@@ -2094,10 +2095,12 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       b.onclick=show;b.onmouseenter=show;b.onfocus=show;
       c.appendChild(b);
     });
-    box.appendChild(c);
+    var host=box;
+    if(rows.length<=6){host=el("div");host.style.maxWidth=(rows.length*72+(rows.length-1)*14+16)+"px";host.style.margin="0 auto";box.appendChild(host)}
+    host.appendChild(c);
     var ax=el("div","colx"+(rows.length<=6?" few":""));
     axis(rows).forEach(function(tl){var s2=el("span");s2.textContent=tl;ax.appendChild(s2)});
-    box.appendChild(ax);
+    host.appendChild(ax);
   }
   function monthName(s){var a=String(s).split("-");return new Date(+a[0],+a[1]-1,+a[2]).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{month:"short"})}
   function renderDash(){
