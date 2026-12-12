@@ -654,9 +654,9 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     s.hist.forEach(function(h){if(!Array.isArray(h.items))h.items=[];if(!Array.isArray(h.tx))h.tx=[]});
     if(!Array.isArray(s.moves))s.moves=[];
     s.moves=s.moves.filter(function(m){return m&&m.a>0&&typeof m.f==="string"&&typeof m.t==="string"});
-    s.moves.forEach(function(m){var x=m.x;   /* نسخة العملية من ملف مستورد تُنظَّف بقواعد العمليات نفسها */
-      if(!x||typeof x!=="object"||typeof x.id!=="string"||!(x.a>0&&x.a<1e11)||(x.t!=="in"&&x.t!=="out"&&x.t!=="buy"&&x.t!=="bill")){delete m.x;return}
-      m.x={id:x.id.slice(0,80),t:x.t,a:Math.round(x.a),m:String(x.m||"").slice(0,80),d:String(x.d||"").slice(0,10)};if(typeof x.from==="string")m.x.from=x.from.slice(0,40)});
+    s.moves.forEach(function(m){["x","x2"].forEach(function(n){var x=m[n];   /* نسخة العملية من ملف مستورد تُنظَّف بقواعد العمليات نفسها */
+      if(!x||typeof x!=="object"||typeof x.id!=="string"||!(x.a>0&&x.a<1e11)||(x.t!=="in"&&x.t!=="out"&&x.t!=="buy"&&x.t!=="bill")){delete m[n];return}
+      m[n]={id:x.id.slice(0,80),t:x.t,a:Math.round(x.a),m:String(x.m||"").slice(0,80),d:String(x.d||"").slice(0,10)};if(typeof x.from==="string")m[n].from=x.from.slice(0,40)});if(!m.x)delete m.x2});
     if(!s.bank||typeof s.bank!=="object"||Array.isArray(s.bank))s.bank={};
     (function(){var r=Object.create(null);Object.keys(s.bank).forEach(function(k){var v=s.bank[k];if(v&&typeof v==="object"&&isFinite(+v.b))r[k]={b:Math.round(+v.b),d:String(v.d||"")}});s.bank=r})();
     s.tx=s.tx.filter(function(x){x.a=Math.round(+x.a||0);return x.a>=0&&x.a<1e11&&typeof x.id==="string"});
@@ -1327,10 +1327,15 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   function reopenMove(s,m){
     var i=s.moves.indexOf(m);if(i<0||!m.x)return null;
     s.moves.splice(i,1);
-    var tx=null;s.tx.forEach(function(x){if(x.id===m.x.id)tx=x});
-    if(!tx){tx={id:m.x.id,t:m.x.t,a:m.x.a,m:m.x.m,d:m.x.d,ok:false,k:"",bad:true,doubt:true};if(m.x.from)tx.from=m.x.from;s.tx.push(tx)}
-    delete tx.own;   /* قال إنها ليست تحويلاً: لا تُقترح الوجهة نفسها مرة ثانية */
-    return tx;
+    function back(c){
+      var tx=null;s.tx.forEach(function(x){if(x.id===c.id)tx=x});
+      if(!tx){tx={id:c.id,t:c.t,a:c.a,m:c.m,d:c.d,ok:false,k:"",bad:true,doubt:true};if(c.from)tx.from=c.from;s.tx.push(tx)}
+      delete tx.own;   /* قال إنها ليست تحويلاً: لا تُقترح الوجهة نفسها مرة ثانية */
+      return tx;
+    }
+    var first=back(m.x);
+    if(m.x2)back(m.x2);   /* تحويل اقترن من رسالتين: يعود الطرفان */
+    return first;
   }
   function unapplyTx(s,tx){
     if(!tx.ok)return tx;
@@ -1591,7 +1596,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(Array.isArray(S.moves))s.moves=S.moves.concat(s.moves||[]);   /* تحويلات الشهر السابق تعود معه */
     s.tx=(S.tx||[]);
     /* عملية قُيِّدت تحويلاً بين حساباته بعد بدء الشهر تبقى في سجل التحويلات ولا تعود منتظرة */
-    var mvId={};s.moves.forEach(function(m){if(m.x)mvId[m.x.id]=1});
+    var mvId={};s.moves.forEach(function(m){if(m.x)mvId[m.x.id]=1;if(m.x2)mvId[m.x2.id]=1});
     s.tx=s.tx.filter(function(x){return !mvId[x.id]});
     s.seq=Math.max(Math.round(+s.seq||0),Math.round(+S.seq||0));
     s.hist.pop();delete s.roll;
@@ -1980,11 +1985,11 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       if(state.tx.indexOf(tx)<0)return;   /* طرف تحويل بين حساباته حُذف مع قرينه في القراءة نفسها */
       var mate=autoOn()&&tx.from&&state.trust[tx.from]?ownPair(state,tx):null;
       /* اقتران كبير لا يتم وحده: وارد مزيّف بمبلغ حوالة حقيقية كان سيمحوها بلا حد. ينتظر بوجهة «تحويل بين حساباتك» */
-      if(mate&&state.trust[mate.from]&&tx.a>(H(state.salary)>0?H(state.salary)/2:400000)){tx.own=true;tx.bad=true;tx.doubt=true;mate=null}
+      if(mate&&state.trust[mate.from]&&tx.a>(H(state.salary)>0?H(state.salary)/2:400000)){tx.own=true;tx.bad=true;tx.doubt=true;if(!mate.ok){mate.own=true;mate.bad=true;mate.doubt=true}mate=null}   /* الطرف المنتظر يُقترح تحويلاً مثله؛ ما سجّله بيده يبقى كما اختار */
       if(mate&&state.trust[mate.from]){   /* تحويل بين حسابيه: يُحذف الطرفان فلا يُحتسبان دخلاً ولا مصروفاً */
         if(mate.ok)unapplyTx(state,mate);
         state.tx=state.tx.filter(function(x){return x!==mate&&x!==tx});own++;
-        var o=tx.t==="out"?tx:mate,i=tx.t==="out"?mate:tx;state.moves.push({a:tx.a,d:tx.d,f:o.from,t:i.from,x:{id:o.id,t:o.t,a:o.a,m:o.m,d:o.d,from:o.from}});return;   /* نسخة الطرف الصادر: يُعاد بها إن لم يكن تحويلاً */
+        var o=tx.t==="out"?tx:mate,i=tx.t==="out"?mate:tx;state.moves.push({a:tx.a,d:tx.d,f:o.from,t:i.from,x:{id:o.id,t:o.t,a:o.a,m:o.m,d:o.d,from:o.from},x2:{id:i.id,t:i.t,a:i.a,m:i.m,d:i.d,from:i.from}});return;   /* نسخة الطرف الصادر: يُعاد بها إن لم يكن تحويلاً */
       }
       var pl=plan(state,tx),known=tx.from?state.trust[tx.from]:!pasted[tx.id];
       if(!(autoOn()&&known&&autoGo(state,tx,pl)))return;
@@ -2330,7 +2335,11 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       var row=logRow("من "+bankAr(m.f)+" إلى "+bankAr(m.t),dayLabel(m.d),fmt(m.a));
       if(m.x){
         var bk=el("button","addb");bk.type="button";bk.textContent="ليس تحويلاً";bk.setAttribute("aria-label","ليس تحويلاً بين حساباتك: "+fmt(m.a));
-        bk.onclick=function(){var tx=reopenMove(state,m);if(!tx)return;tap();drawAll();toast("أُعيدت إلى العمليات",function(){if(state.tx.indexOf(tx)>-1&&!tx.ok)applyTx(state,tx,"own");drawAll()})};
+        bk.onclick=function(){var tx=reopenMove(state,m);if(!tx)return;tap();drawAll();toast("أُعيدت إلى العمليات",function(){
+          if(m.x2){var ids=[m.x.id,m.x2.id],legs=state.tx.filter(function(x){return ids.indexOf(x.id)>-1});
+            if(legs.length===2&&!legs[0].ok&&!legs[1].ok){state.tx=state.tx.filter(function(x){return ids.indexOf(x.id)<0});state.moves.push(m)}}
+          else if(state.tx.indexOf(tx)>-1&&!tx.ok)applyTx(state,tx,"own");
+          drawAll()})};
         row.appendChild(bk);
       }
       bm.appendChild(row);
