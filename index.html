@@ -942,7 +942,9 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(r.bad||!knownShape(text)||!plainValues(text))r.doubt=true;
     if(strayLine(text))r.odd=true;
     var ot=latin(String(text)).replace(/[\u064B-\u0652]/g,"");
-    if(OWN_SOFT.test(ot)||OWN_TO.test(ot)||(r.t==="in"&&OWN_FROM.test(ot))){r.bad=true;r.doubt=true;r.own=true}
+    /* «المستفيد: محمد» يسمّي شخصاً آخر: «إلى: حسابك لدى…» ليس دليلاً كافياً */
+    var other=/(?:^|\n)[ \t]*(?:المستفيد|اسم المستفيد|beneficiary)\s*:?\s*(?!نفسي|self|حساب)[^\d\s*]/i.test(ot);
+    if(OWN_SOFT.test(ot)||(OWN_TO.test(ot)&&!other)||(r.t==="in"&&OWN_FROM.test(ot))){r.bad=true;r.doubt=true;r.own=true}
     if(type==="buy"&&/^(?:[^\s]+[\s\-]+){0,2}?(?:شراء|purchase|pos)(?:[\s\-:]|$)/i.test(lines[0]))r.plain=true;
     if(fx)r.fx=true;
     if(type==="in"&&!ref&&SALARY.test(t))r.sal=true;
@@ -1272,6 +1274,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(k==="own"){
       var oth="حساب آخر",me=tx.from||"حسابك";
       tx.mv={a:tx.a,d:tx.d,f:tx.t==="in"?oth:me,t:tx.t==="in"?me:oth};
+      /* نسخة من العملية بلا نص الرسالة: تُعاد بها من سجل التحويلات إن قُيِّدت خطأً */
+      tx.mv.x={id:tx.id,t:tx.t,a:tx.a,m:tx.m,d:tx.d,own:true,bad:true,doubt:true};if(tx.from)tx.mv.x.from=tx.from;
       s.moves.push(tx.mv);tx.k="own";tx.ok=true;
       f=s.tx.indexOf(tx);if(f>-1)s.tx.splice(f,1);
       return tx;
@@ -1314,6 +1318,14 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     }
     tx.ok=true;tx.ap=1;
     if(tx.from)s.trust[tx.from]=1;   /* مرسل أكّد المستخدم عملية منه */
+    return tx;
+  }
+  /* تحويل قُيِّد بين حساباته خطأً: يعود عملية منتظرة */
+  function reopenMove(s,m){
+    var i=s.moves.indexOf(m);if(i<0||!m.x)return null;
+    s.moves.splice(i,1);
+    var tx=null;s.tx.forEach(function(x){if(x.id===m.x.id)tx=x});
+    if(!tx){tx={id:m.x.id,t:m.x.t,a:m.x.a,m:m.x.m,d:m.x.d,ok:false,k:"",own:true,bad:true,doubt:true};if(m.x.from)tx.from=m.x.from;s.tx.push(tx)}
     return tx;
   }
   function unapplyTx(s,tx){
@@ -1572,6 +1584,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     s.pk=opk;s.pk.a=pk.a;s.pk.k=pk.k;s.pk.u=[];s.pk.c=ospent+lost;
     lostInc.forEach(function(o){s.inc.push({id:"i"+(++s.seq),n:o.n,a:o.a/100,p:true,once:true})});
     ["salIn","salM","salGot","carry","start","cashAdj"].forEach(function(k){if(S[k]!==undefined)s[k]=S[k];else delete s[k]});
+    if(Array.isArray(S.moves))s.moves=S.moves.concat(s.moves||[]);   /* تحويلات الشهر السابق تعود معه */
     s.tx=(S.tx||[]);
     s.seq=Math.max(Math.round(+s.seq||0),Math.round(+S.seq||0));
     s.hist.pop();delete s.roll;
@@ -2167,7 +2180,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     var tx=txCur,was=tx.ok,k=tx.made?"inc:new":tx.k,i=state.tx.indexOf(tx);
     closeDlg(txd);
     if(was)unapplyTx(state,tx);
-    state.tx.splice(i,1);drawAll();
+    i=state.tx.indexOf(tx);if(i>-1)state.tx.splice(i,1);drawAll();
     toast(was?"حُذفت العملية":"تُجوهلت العملية",function(){state.tx.splice(Math.min(i,state.tx.length),0,tx);if(was)applyTx(state,tx,k);drawAll()});
   };
   /* تحديث: تُقرأ رسائل الشهر من أوله مرة ثانية؛ ما سُجِّل من قبل لا يتكرر، وما فات يُضاف */
@@ -2304,7 +2317,15 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       if(b.bal!==undefined){var nt=el("p","bnote");nt.textContent="الرصيد حسب رسالة "+dayLabel(b.d);bb.appendChild(nt)}
     });
     var bm=$("dMoves");bm.innerHTML="";$("dMovS").hidden=!state.moves.length;
-    state.moves.forEach(function(m){bm.appendChild(logRow("من "+bankAr(m.f)+" إلى "+bankAr(m.t),dayLabel(m.d),fmt(m.a)))});
+    state.moves.forEach(function(m){
+      var row=logRow("من "+bankAr(m.f)+" إلى "+bankAr(m.t),dayLabel(m.d),fmt(m.a));
+      if(m.x){
+        var bk=el("button","addb");bk.type="button";bk.textContent="إعادة";bk.setAttribute("aria-label","إعادة إلى العمليات: "+fmt(m.a));
+        bk.onclick=function(){var tx=reopenMove(state,m);if(!tx)return;tap();drawAll();toast("أُعيدت إلى العمليات",function(){if(state.tx.indexOf(tx)>-1)applyTx(state,tx,"own");drawAll()})};
+        row.appendChild(bk);
+      }
+      bm.appendChild(row);
+    });
     var db=debtsOf(state),dbx=$("dDeb");dbx.innerHTML="";$("dDebS").hidden=!db.list.length;
     function endLabel(e){return monthName(e)+" "+e.slice(0,4)}
     $("dDebT").textContent=fmt(db.total);
