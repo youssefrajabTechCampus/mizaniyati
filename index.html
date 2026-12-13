@@ -549,6 +549,10 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     <label><input type="radio" name="mcal" value="0"><span>مع الراتب</span></label>
     <label><input type="radio" name="mcal" value="1"><span>أول الشهر</span></label>
   </div><button class="cancel wideb" type="button" id="nmBtn" style="margin-top:10px">بدء شهر جديد الآن</button></fieldset>
+  <fieldset class="fs" id="aiFs" hidden><legend>تصنيف الجهات بالذكاء الاصطناعي</legend>
+    <p class="hint" id="aiSt"></p>
+    <div class="two-b"><button class="cancel" type="button" id="aiKeyB">إدخال المفتاح</button><button class="cancel" type="button" id="aiClrB">حذف المفتاح</button></div>
+  </fieldset>
   <fieldset class="fs"><legend>النسخة الاحتياطية</legend><div class="two-b">
     <button class="cancel" type="button" id="expBtn">تصدير</button><button class="cancel" type="button" id="impBtn">استيراد</button>
   </div><input id="impFile" type="file" accept=".json,application/json" hidden></fieldset>
@@ -974,13 +978,15 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   var ANAME={cart:"مقاضي البيت",fuel:"البنزين",deliv:"توصيل طلبات",food:"مطاعم وقهوة",health:"صحة وعلاج",sub:"الاشتراكات",ride:"مواصلات",shop:"متاجر إلكترونية",gov:"خدمات حكومية"};
   var ONAME={rent:"الإيجار",power:"الكهرباء",water:"المياه",tel:"الجوال والإنترنت"};
   /* وضع «بلا تأكيد»: وجهة كل عملية بلا سؤال. النوع المعروف يذهب إلى مخصصه أو بنده، ويُنشأ إن لم يوجد */
+  function aiKey(m){return merchantKey(String(m||"").replace(/[0-9#*]+/g," "))}   /* الجهة بلا رقم الفرع */
   function fullDest(s,tx){
-    var pl=plan(s,tx),i,all,kind;
+    var pl=plan(s,tx),i,all,kind,learned=false,lk=tx.t==="buy"&&s.aik?s.aik[aiKey(tx.m)]:"";
+    if(lk&&ANAME[lk]&&!kindOf(KIND,tx.m)&&!kindOf(AKIND,tx.m)){tx.ak=lk;learned=true}   /* نوع عرّفه الذكاء الاصطناعي لهذه الجهة */
     if(tx.t==="in")return pl.k==="salary"&&!tx.sal?"inc:new":pl.k;
     if((pl.k!=="pk"&&!pl.fb)||tx.t==="cash"||tx.fx)return pl.k;
     var mk=s.map[merchantKey(tx.m)];
-    if(mk==="pk"&&!s.refile)return "pk";   /* وجهة اختارها بيده لهذا المتجر */
-    kind=kindOf(KIND,tx.m)||kindOf(AKIND,tx.m);all=s.inst.concat(s.obl);
+    kind=kindOf(KIND,tx.m)||kindOf(AKIND,tx.m)||(learned?lk:"");all=s.inst.concat(s.obl);
+    if(mk==="pk"&&!s.refile&&!learned)return "pk";   /* وجهة اختارها بيده لهذا المتجر */
     if(/تمويل|قسط|finance|loan|installment/i.test(String(tx.m||""))&&tx.t!=="buy"){
       for(i=0;i<all.length;i++)if(related(tx.m,all[i].n))return "item:"+all[i].id;
       var li={id:"i"+(++s.seq),n:String(tx.m).slice(0,40),a:""};s.inst.push(li);return "item:"+li.id;
@@ -997,18 +1003,43 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     return "pk";
   }
   /* عمليات سُجِّلت على المصروف الشخصي قبل وجود مخصصها تُنقل إليه مرة واحدة */
-  function refile(s){
-    var n=0;s.refile=1;
+  /* جهات مشتريات في المصروف الشخصي لا يُعرف نوعها: أسماؤها فقط هي ما يُرسل للتصنيف */
+  function aiNames(s){
+    var out=[],seen={};
+    s.tx.forEach(function(x){
+      if(!x.ok||x.t!=="buy"||x.k!=="pk"||x.cash||!x.auto)return;   /* ما وضعه بيده في المصروف الشخصي يبقى */
+      var mk=aiKey(x.m),nm=String(x.m||"").replace(/[0-9#*]+/g," ").replace(/\s+/g," ").trim().slice(0,40);
+      if(!mk||seen[mk]||nm.length<3||isGeneric(x.m)||kindOf(KIND,x.m)||kindOf(AKIND,x.m)||(s.aik&&s.aik[mk]))return;
+      seen[mk]=1;out.push({k:mk,n:nm});
+    });
+    return out.slice(0,40);
+  }
+  /* جواب التصنيف: يُقبل فقط نوع من القائمة لجهة سُئل عنها */
+  function aiLearn(s,asked,items){
+    var n=0,by={};asked.forEach(function(a){by[a.n]=a.k});
+    if(!s.aik||typeof s.aik!=="object")s.aik={};
+    (Array.isArray(items)?items:[]).forEach(function(it){
+      if(!it||typeof it.name!=="string"||typeof it.kind!=="string")return;
+      var mk=by[it.name];if(!mk)return;
+      s.aik[mk]=ANAME[it.kind]?it.kind:"none";n++;
+    });
+    asked.forEach(function(a){if(!s.aik[a.k])s.aik[a.k]="none"});
+    return n;
+  }
+  function refile(s,keepHand){
+    var n=0;if(!keepHand)s.refile=1;
     s.inst.concat(s.obl).forEach(function(x){if(x.p&&x.pa>0&&!(H(x.a)>0)){x.a=Math.round(+x.pa)/100;x.al=1}});   /* بند سُدِّد من رسالة قبل أن يكون له مبلغ */
-    s.tx.filter(function(x){return x.ok&&(x.k==="pk"||(x.t==="buy"&&kindOf(KIND,x.m)==="deliv"))&&(x.t==="buy"||x.t==="bill"||x.t==="out")&&!x.cash}).forEach(function(tx){
-      var k=fullDest(s,tx);if(k==="pk"||k===tx.k)return;
+    s.tx.filter(function(x){return x.ok&&(!keepHand||x.auto)&&(x.k==="pk"||(x.t==="buy"&&kindOf(KIND,x.m)==="deliv"))&&(x.t==="buy"||x.t==="bill"||x.t==="out")&&!x.cash}).forEach(function(tx){
+      /* طلب توصيل سُجِّل وحده على مخصص الأكل قبل وجود مخصص التوصيل: وجهته المحفوظة لا تمنع نقله */
+      if(tx.auto&&kindOf(KIND,tx.m)==="deliv"&&s.map[merchantKey(tx.m)]===tx.k)delete s.map[merchantKey(tx.m)];
+      var k=fullDest(s,tx);if(k==="pk"||k===tx.k){if(tx.m&&!isGeneric(tx.m))s.map[merchantKey(tx.m)]=tx.k;return}
       var mk=merchantKey(tx.m);if(s.map[mk]==="pk")delete s.map[mk];
       unapplyTx(s,tx);applyTx(s,tx,k);n++;
     });
     delete s.refile;return n;
   }
   function kindOf(table,name){name=String(name||"");for(var i=0;i<table.length;i++)if(table[i][1].test(name))return table[i][0];return ""}
-  function txKind(tx){return kindOf(KIND,tx.m)||kindOf(AKIND,tx.m)||(tx.t==="out"?"xfer":tx.t==="bill"?"bill":"other")}
+  function txKind(tx){return kindOf(KIND,tx.m)||kindOf(AKIND,tx.m)||(tx.ak&&KLBL[tx.ak]?tx.ak:"")||(tx.t==="out"?"xfer":tx.t==="bill"?"bill":"other")}
   function findTarget(s,k){
     if(k&&k!=="pk")for(var i=0;i<s.split.length;i++)if(s.split[i].id===k)return s.split[i];
     return s.pk;
@@ -2044,7 +2075,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       tx.auto=1;applyTx(state,tx,pl.k);auto.push(tx);
     });
     var nf=fullOn()?sweep():0;
-    drawAll();
+    drawAll();aiRun();
     if(nf){toast(recOps(nf),null,true);return added.length}
     var wait=added.length-auto.length-own;
     if(rolled)window.scrollTo(0,0);
@@ -2067,7 +2098,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
         if(k==="salary"){if(takeSalary(tx,true))n++;return}
         tx.auto=1;applyTx(state,tx,k);n++;
       });
-      if(!(state.rf>=2)){state.rf=2;n+=refile(state)}
+      if(!(state.rf>=3)){state.rf=3;n+=refile(state)}
       return n;
     }
     state.tx.filter(function(x){return !x.ok&&x.from&&state.trust[x.from]}).forEach(function(tx){
@@ -2346,6 +2377,29 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(!ingest(found)){renderTx();save()}
   }
   window.onSmsPerm=function(){renderTx();pullSms()};
+  /* تصنيف الجهات بالذكاء الاصطناعي (تطبيق الآيفون): يُرسل اسم الجهة وحده، والمفتاح محفوظ في الجهاز خارج الصفحة */
+  var AI=!!(window.Android&&Android.aiHas&&Android.aiAsk),aiBusy=null;
+  function aiOn(){try{return AI&&!!Android.aiHas()}catch(e){return false}}
+  function aiDraw(){
+    $("aiFs").hidden=!AI;if(!AI)return;
+    var on=aiOn();$("aiSt").textContent=on?"مفعَّل · يُرسل اسم الجهة فقط":"غير مفعَّل";
+    $("aiKeyB").textContent=on?"تغيير المفتاح":"إدخال المفتاح";$("aiClrB").hidden=!on;
+  }
+  function aiRun(){
+    if(!aiOn()||aiBusy)return;
+    var ask=aiNames(state);if(!ask.length)return;
+    aiBusy=ask;try{Android.aiAsk(JSON.stringify(ask.map(function(a){return a.n})))}catch(e){aiBusy=null}
+  }
+  window.onAi=function(r){
+    if(!r||typeof r!=="object")return;
+    if(r.key!==undefined){aiDraw();if(r.key){toast("حُفظ المفتاح",null,true);aiRun()}return}
+    var ask=aiBusy;aiBusy=null;if(!ask)return;
+    if(!r.ok){toast(r.err==="key"?"المفتاح غير صالح":r.err==="limit"?"تجاوز حد الاستخدام":"تعذّر التصنيف",null,true);return}
+    aiLearn(state,ask,r.items);
+    var n=refile(state,true);save();drawAll();
+    if(n)toast(n===1?"صُنِّفت عملية":n===2?"صُنِّفت عمليتان":"صُنِّفت "+n+(n<=10?" عمليات":" عملية"),null,true);
+  };
+  if(AI){$("aiKeyB").onclick=function(){try{Android.aiKey()}catch(e){}};$("aiClrB").onclick=function(){try{Android.aiClear()}catch(e){}}}
 
   /* لوحة التحليل */
   function rank(box,rows,total,empty){
@@ -2785,7 +2839,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
 
   document.addEventListener("visibilitychange",function(){if(!document.hidden){monthLabel();pullSms();if(autoMonth())drawAll()}});
   look.querySelectorAll('input[name="mcal"]').forEach(function(i){i.checked=(state.mcal?"1":"0")===i.value});
-  sweep();var mv0=[];relinkBrand(state,mv0);drawAll();pullSms();if(autoMonth())drawAll();if(mv0.length){save();relinkToast(mv0)}
+  sweep();var mv0=[];relinkBrand(state,mv0);drawAll();aiDraw();pullSms();aiRun();if(autoMonth())drawAll();if(mv0.length){save();relinkToast(mv0)}
   /* يعمل بدون إنترنت عند فتحه من رابط */
   if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
