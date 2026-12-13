@@ -442,7 +442,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     <section id="dKinS" hidden><div class="head"><h2>الدخل حسب النوع</h2></div><div class="list padx" id="dKin"></div></section>
     <section><div class="head"><h2>مصادر الدخل</h2></div><div class="list padx" id="dSrc"></div></section>
     <section><div class="head"><h2>العمليات حسب النوع</h2></div><div class="list pad" id="dKinds"></div></section>
-    <section><div class="head"><h2>أكثر الجهات</h2></div><div class="list padx" id="dShops"></div></section>
+    <section><div class="head"><h2>الجهات</h2></div><div class="list padx" id="dShops"></div></section>
     <section id="dRecS" hidden><div class="head"><h2>مدفوعات متكررة</h2></div><div class="list" id="dRecur"></div></section>
     </details>
   </div>
@@ -578,6 +578,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     bank:"M4 9.5L12 4l8 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3.5 20h17",
     bottle:"M10 3h4v3l2 3v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3zM8 13h8",
     food:"M7 3v18M5 3v5a2 2 0 0 0 4 0V3M16 21V3c-2.2 1.5-3 4.5-3 8h3",
+    bag:"M6 8h12l1 12H5L6 8zM9 8V6.5a3 3 0 0 1 6 0V8",
     coffee:"M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h1.5a2 2 0 0 1 0 4H16M8 4.5V6M12 4.5V6",
     school:"M3 9l9-4 9 4-9 4zM7 11v4c0 1.5 2.5 2.5 5 2.5s5-1 5-2.5v-4M21 9v5",
     health:"M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 8.5v7M8.5 12h7",
@@ -594,7 +595,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     bill:"M6 3.5h12V21l-3-1.8-3 1.8-3-1.8L6 21zM9 8.5h6M9 12.5h6"
   };
   /* أول تطابق يفوز: الأخص قبل الأعم */
-  var MATCH=[["car",/سيار|مركب/],["cart",/مقاضي|بقال|تموين|سوبر|تسوق|مشتريات|خضار/],["fuel",/بنزين|وقود|ديزل/],
+  var MATCH=[["bag",/توصيل/],["gift",/متاجر/],["bank",/حكوم/],["car",/سيار|مركب|مواصلات/],["cart",/مقاضي|بقال|تموين|سوبر|تسوق|مشتريات|خضار/],["fuel",/بنزين|وقود|ديزل/],
     ["health",/صح[ةي]|علاج|دواء|أدوية|مستشف|طبي|صيدل|عياد/],["shield",/تأمين|تامين/],
     ["school",/مدرس|مدارس|رسوم|جامع|دراس|تعليم|حضان|روضة/],
     ["home",/إيجار|ايجار|سكن|بيت|منزل|شقة|عقار/],["bolt",/كهرب/],["flame",/غاز/],
@@ -958,24 +959,25 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   /* نوع الطرف ونوع المخصص، ليُقترح المخصص المناسب ويُصنَّف الإنفاق */
   var KIND=[["cart",/panda|بنده|othaim|العثيم|danube|الدانوب|tamimi|التميمي|carrefour|كارفور|lulu|لولو|nesto|farm|المزرعة|market|ماركت|تموين|بقال|grocer|هايبر|hyper|سوبر/i],
     ["fuel",/aldrees|الدريس|sasco|ساسكو|petromin|بترومين|naft|fuel|petrol|(^|[^a-z])gas([^a-z]|$)|adnoc|محطة|wafi|وافي|بنزين/i],
-    ["food",/keeta|hunger|jahez|جاهز|هنقر|mrsool|مرسول|talabat|al ?baik|domin|baskin|barns|macaro|starbucks|ستاربكس|cafe|coffee|قهوة|كوفي|مطعم|restaurant|burger|برجر|pizza|بيتزا|mcdonald|ماكدونالدز|kfc|albaik|البيك|herfy|هرفي|kudu|كودو|dunkin|شاورما|shawarma|bakery|مخبز|مخابز|hungerstation|jahez|جاهز|keeta|كيتا|the chefz|mrsool|مرسول|dook/i],
+    ["deliv",/keeta|hunger|jahez|جاهز|هنقر|mrsool|مرسول|talabat|toyou|chefz|ninja|توصيل/i],
+    ["food",/taker|shamshad|romans|mazaj|looz|wendy|chef|furn |فرن|al ?baik|domin|baskin|barns|macaro|starbucks|ستاربكس|cafe|coffee|قهوة|كوفي|مطعم|restaurant|burger|برجر|pizza|بيتزا|mcdonald|ماكدونالدز|kfc|albaik|البيك|herfy|هرفي|kudu|كودو|dunkin|شاورما|shawarma|bakery|مخبز|مخابز|hungerstation|jahez|جاهز|keeta|كيتا|the chefz|mrsool|مرسول|dook/i],
     ["health",/pharmacy|صيدلي|nahdi|النهدي|nahdah|dawaa|الدواء|hospital|مستشفى|clinic|عياد/i],
-    ["sub",/netflix|anthropic|claude|openai|chatgpt|apple\.com|youtube|spotify|playst|shahid|شاهد|anghami|google|icloud|disney|osn|crunchyroll|subscription|اشتراك/i],
+    ["sub",/netflix|anthropic|claude|openai|chatgpt|^apple$|apple services|apple\.com|youtube|spotify|playst|shahid|شاهد|anghami|google|icloud|disney|osn|crunchyroll|subscription|اشتراك/i],
     ["tel",/(^|[^a-z])stc([^a-z]|$)|zain|زين|mobily|موبايلي|jawwy|salam|اتصالات|virgin|lebara|جوال|هاتف|إنترنت|انترنت|باقة/i],
-    ["ride",/uber|careem|كريم|bolt|jeeny|جيني|taxi|parking|مواقف|saptco|haramain/i],
+    ["ride",/national p|telgani|uber|careem|كريم|bolt|jeeny|جيني|taxi|parking|مواقف|saptco|haramain/i],
     ["shop",/amazon|امازون|أمازون|noon|نون|shein|namshi|jarir|جرير|extra|ikea|ايكيا|centrepoint|h&m|zara|temu|aliexpress|tamara|tabby/i],
     ["gov",/moi|traffic|مرور|مخالف|absher|أبشر|حكوم|government|balady|بلدي|zakat|زكاة|gosi/i],
     ["rent",/إيجار|ايجار|ejar|(^|[^a-z])rent([^a-z]|$)/i],["power",/electric|saudi ele|كهرباء/i],["water",/(^|[^a-z])water([^a-z]|$)|مياه|nwc/i]];
-  var KLBL={cart:"مقاضي",fuel:"وقود",food:"مطاعم ومقاهٍ",health:"صحة",sub:"اشتراكات",tel:"اتصالات",ride:"تنقّل",shop:"تسوّق",gov:"خدمات حكومية",rent:"إيجار",power:"كهرباء",water:"مياه",xfer:"حوالات",bill:"فواتير",other:"أخرى"};
-  var AKIND=[["cart",/مقاضي|بقال|تموين|سوبر|تسوق|مشتريات|خضار/],["fuel",/بنزين|وقود|ديزل/],["food",/موية|مويه|نسلي|قهوة|مطعم|مطاعم|أكل|اكل|وجب/],["health",/صح|علاج|دواء|أدوية|صيدل/],["sub",/اشتراك/],["ride",/مواصلات|تنقل/],["shop",/متاجر/],["gov",/حكوم|مخالف/]];
+  var KLBL={cart:"مقاضي",fuel:"وقود",deliv:"توصيل طلبات",food:"مطاعم ومقاهٍ",health:"صحة",sub:"اشتراكات",tel:"اتصالات",ride:"تنقّل",shop:"تسوّق",gov:"خدمات حكومية",rent:"إيجار",power:"كهرباء",water:"مياه",xfer:"حوالات",bill:"فواتير",other:"أخرى"};
+  var AKIND=[["cart",/مقاضي|بقال|تموين|سوبر|تسوق|مشتريات|خضار/],["fuel",/بنزين|وقود|ديزل/],["food",/موية|مويه|نسلي|قهوة|مطعم|مطاعم|أكل|اكل|وجب/],["health",/صح|علاج|دواء|أدوية|صيدل/],["sub",/اشتراك/],["deliv",/توصيل/],["ride",/مواصلات|تنقل/],["shop",/متاجر/],["gov",/حكوم|مخالف/]];
   /* اسم المخصص الذي يُنشأ لنوع لم يُنشأ له مخصص بعد */
-  var ANAME={cart:"مقاضي البيت",fuel:"البنزين",food:"مطاعم وقهوة",health:"صحة وعلاج",sub:"الاشتراكات",ride:"مواصلات",shop:"متاجر إلكترونية",gov:"خدمات حكومية"};
+  var ANAME={cart:"مقاضي البيت",fuel:"البنزين",deliv:"توصيل طلبات",food:"مطاعم وقهوة",health:"صحة وعلاج",sub:"الاشتراكات",ride:"مواصلات",shop:"متاجر إلكترونية",gov:"خدمات حكومية"};
   var ONAME={rent:"الإيجار",power:"الكهرباء",water:"المياه",tel:"الجوال والإنترنت"};
   /* وضع «بلا تأكيد»: وجهة كل عملية بلا سؤال. النوع المعروف يذهب إلى مخصصه أو بنده، ويُنشأ إن لم يوجد */
   function fullDest(s,tx){
     var pl=plan(s,tx),i,all,kind;
     if(tx.t==="in")return pl.k==="salary"&&!tx.sal?"inc:new":pl.k;
-    if(pl.k!=="pk"||tx.t==="cash"||tx.fx)return pl.k;
+    if((pl.k!=="pk"&&!pl.fb)||tx.t==="cash"||tx.fx)return pl.k;
     var mk=s.map[merchantKey(tx.m)];
     if(mk==="pk"&&!s.refile)return "pk";   /* وجهة اختارها بيده لهذا المتجر */
     kind=kindOf(KIND,tx.m)||kindOf(AKIND,tx.m);all=s.inst.concat(s.obl);
@@ -988,8 +990,9 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       var oi={id:"i"+(++s.seq),n:ONAME[kind],a:""};s.obl.push(oi);return "item:"+oi.id;
     }
     if(ANAME[kind]){
-      for(i=0;i<s.split.length;i++)if(kindOf(AKIND,s.split[i].n)===kind)return s.split[i].id;
-      var ai={id:"a"+(++s.seq),n:ANAME[kind],a:"",k:1,u:[],c:0,x:0};s.split.push(ai);return ai.id;
+      for(i=0;i<s.split.length;i++)if(s.split[i].kd===kind)return s.split[i].id;
+      for(i=0;i<s.split.length;i++)if(!s.split[i].kd&&kindOf(AKIND,s.split[i].n)===kind)return s.split[i].id;
+      var ai={id:"a"+(++s.seq),n:ANAME[kind],a:"",k:1,u:[],c:0,x:0,kd:kind};s.split.push(ai);return ai.id;
     }
     return "pk";
   }
@@ -997,8 +1000,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   function refile(s){
     var n=0;s.refile=1;
     s.inst.concat(s.obl).forEach(function(x){if(x.p&&x.pa>0&&!(H(x.a)>0)){x.a=Math.round(+x.pa)/100;x.al=1}});   /* بند سُدِّد من رسالة قبل أن يكون له مبلغ */
-    s.tx.filter(function(x){return x.ok&&x.k==="pk"&&(x.t==="buy"||x.t==="bill"||x.t==="out")&&!x.cash}).forEach(function(tx){
-      var k=fullDest(s,tx);if(k==="pk")return;
+    s.tx.filter(function(x){return x.ok&&(x.k==="pk"||(x.t==="buy"&&kindOf(KIND,x.m)==="deliv"))&&(x.t==="buy"||x.t==="bill"||x.t==="out")&&!x.cash}).forEach(function(tx){
+      var k=fullDest(s,tx);if(k==="pk"||k===tx.k)return;
       var mk=merchantKey(tx.m);if(s.map[mk]==="pk")delete s.map[mk];
       unapplyTx(s,tx);applyTx(s,tx,k);n++;
     });
@@ -1122,7 +1125,9 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       if(tx.t==="bill")for(i=0;i<all.length;i++)if(!all[i].ln&&(near(tx.a,H(all[i].a))||(all[i].late>0&&(near(tx.a,dueOf(all[i]))||near(tx.a,all[i].late)))))return {k:"item:"+all[i].id,sure:false,guess:true};
     }
     var kind=kindOf(KIND,tx.m)||kindOf(AKIND,tx.m);   /* اسم تاجر من رسالة، أو بيان كتبه المستخدم */
-    if(kind)for(i=0;i<s.split.length;i++)if(kindOf(AKIND,s.split[i].n)===kind)return {k:s.split[i].id,sure:!ask&&!spentByHand(s.split[i]),hand:spentByHand(s.split[i]),big:big};
+    if(kind)for(i=0;i<s.split.length;i++)if(s.split[i].kd===kind||(!s.split[i].kd&&kindOf(AKIND,s.split[i].n)===kind))return {k:s.split[i].id,sure:!ask&&!spentByHand(s.split[i]),hand:spentByHand(s.split[i]),big:big};
+    /* طلب توصيل بلا مخصص للتوصيل يذهب إلى مخصص الأكل إن وُجد (كما كان) */
+    if(kind==="deliv")for(i=0;i<s.split.length;i++)if(!s.split[i].kd&&kindOf(AKIND,s.split[i].n)==="food")return {k:s.split[i].id,sure:!ask&&!spentByHand(s.split[i]),hand:spentByHand(s.split[i]),big:big,fb:true};
     return {k:"pk",sure:!ask&&!spentByHand(s.pk),hand:spentByHand(s.pk),big:big};
   }
   /* مخصص ضُغطت أجزاؤه يدوياً: قد يكون الشراء نفسه مسجَّلاً، فينتظر التأكيد */
@@ -1451,7 +1456,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
       .concat(s.split.map(function(x){return {n:x.n||"بدون اسم",v:ops(x)}}),[{n:"المصروف الشخصي",v:ops(s.pk)}],[{n:"يدوي",v:hand}])
       .filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v});
     r.kinds=group(cur,txKind,function(x){return KLBL[txKind(x)]});
-    r.shops=group(cur,function(x){return merchantKey(x.m)},function(x){return x.m}).slice(0,5);
+    r.shops=group(cur,function(x){return merchantKey(x.m)},function(x){return x.m}).slice(0,40);
+    r.shops.forEach(function(g){var k=kindOf(KIND,g.n)||kindOf(AKIND,g.n);g.kn=k?KLBL[k]:""});
     var days={};cur.forEach(function(x){days[x.d]=(days[x.d]||0)+x.a});
     r.days=Object.keys(days).sort().map(function(d){return {d:d,v:days[d]}});
     r.months=s.hist.slice(-5).map(function(p){return {t:p.t,f:p.f,paid:p.paid,inc:p.inc||0}}).concat([{cur:true,t:today,f:s.start||today,paid:t.paid,inc:r.income}]);
@@ -1755,7 +1761,8 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   /* المظهر: الوضع واللون */
   var ui={theme:"auto",tone:"ocean",auto:"1",alloc:"parts"};
   try{var us=JSON.parse(localStorage.getItem(UIKEY)||"{}");if(us.theme)ui.theme=us.theme;if(us.tone)ui.tone=us.tone;if(us.auto)ui.auto=us.auto;if(us.autoSet)ui.autoSet=1;if(us.alloc)ui.alloc=us.alloc}catch(e){}
-  if(!ui.auto||ui.auto==="1"&&!ui.autoSet)if(window.Android&&Android.full)ui.auto="2";   /* تطبيق الآيفون: الرسائل من جواله نفسه، فتُسجَّل بلا تأكيد ما لم يختر غير ذلك */
+  if(!ui.auto||ui.auto==="1"&&!ui.autoSet)if(window.Android&&Android.full)ui.auto="2";
+  if(window.Android&&Android.full&&!ui.allocSet&&!(us&&us.allocSet))ui.alloc="buys";   /* الآيفون: كل مخصص يعرض مشترياته من الرسائل */   /* تطبيق الآيفون: الرسائل من جواله نفسه، فتُسجَّل بلا تأكيد ما لم يختر غير ذلك */
   function applyUI(){
     var r=document.documentElement;
     if(ui.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",ui.theme);
@@ -1773,7 +1780,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
   look.querySelectorAll("input").forEach(function(i){
     if(i.name==="mcal"){i.onchange=function(){state.mcal=i.value==="1";delete state.noAuto;delete state.calNo;if(state.mcal)state.mcalFrom=today().slice(0,7);else delete state.mcalFrom;save();monthLabel();if(autoMonth())drawAll()};return}
     i.checked=ui[i.name]===i.value;
-    i.onchange=function(){ui[i.name]=i.value;if(i.name==="auto")ui.autoSet=1;applyUI();if(i.name==="auto"){sweep();save()}if(i.name==="alloc"||i.name==="auto")drawAll()};
+    i.onchange=function(){ui[i.name]=i.value;if(i.name==="auto")ui.autoSet=1;if(i.name==="alloc")ui.allocSet=1;applyUI();if(i.name==="auto"){sweep();save()}if(i.name==="alloc"||i.name==="auto")drawAll()};
   });
 
   /* اللوحات السفلية */
@@ -1954,7 +1961,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     if(k.indexOf("inc:")===0||k.indexOf("item:")===0){var f=findItem(state,k.slice(k.indexOf(":")+1));return f?(f.it.n||"بدون اسم"):"بند محذوف"}
     return targetName(k);
   }
-  var KICON={cart:"cart",fuel:"fuel",food:"food",health:"health",sub:"play",tel:"phone",ride:"car",shop:"gift",gov:"bank",rent:"home",power:"bolt",water:"drop",xfer:"person",bill:"bill",other:"bill"};
+  var KICON={cart:"cart",fuel:"fuel",deliv:"bag",food:"food",health:"health",sub:"play",tel:"phone",ride:"car",shop:"gift",gov:"bank",rent:"home",power:"bolt",water:"drop",xfer:"person",bill:"bill",other:"bill"};
   function txIcon(tx){return SVG(ICON[tx.t==="in"||tx.t==="cash"?"note":KICON[txKind(tx)]])}
   function txRow(tx){
     var pl0=tx.ok?null:plan(state,tx),k=tx.ok?tx.k:pl0.k,row=el("div","row"+(tx.ok?" paid":""));
@@ -2060,7 +2067,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
         if(k==="salary"){if(takeSalary(tx,true))n++;return}
         tx.auto=1;applyTx(state,tx,k);n++;
       });
-      if(!state.rf){state.rf=1;n+=refile(state)}
+      if(!(state.rf>=2)){state.rf=2;n+=refile(state)}
       return n;
     }
     state.tx.filter(function(x){return !x.ok&&x.from&&state.trust[x.from]}).forEach(function(tx){
@@ -2431,7 +2438,7 @@ h4{font-weight:500;font-size:.9rem;color:var(--muted);margin:16px 2px 4px}
     });
     var bs=$("dShops");bs.innerHTML="";
     if(!r.shops.length)bs.appendChild(el("p","empty","لا عمليات مسجَّلة"));
-    r.shops.forEach(function(x){bs.appendChild(logRow(x.n,cntOps(x.c),fmt(x.v)))});
+    r.shops.forEach(function(x){bs.appendChild(logRow(x.n,(x.kn?x.kn+" · ":"")+cntOps(x.c),fmt(x.v)))});
     /* ما تعلّمه التطبيق: مدفوعات تتكرر كل شهر ولم تُسجَّل كالتزام */
     var br=$("dRecur");br.innerHTML="";$("dRecS").hidden=!r.recur.length;
     r.recur.forEach(function(x){
